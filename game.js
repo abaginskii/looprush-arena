@@ -15,7 +15,7 @@ let W,
   state = "menu",
   choice = Number(localStorage.loopColor) || 0,
   timed = false,
-  muted = false,
+  muted = pref.mute,
   audio,
   best = +localStorage.loopBest || 0;
 const view = init3D();
@@ -64,15 +64,25 @@ function splash() {
   const g = skyCtx,
     horizon = H * 0.423;
   let bg = g.createLinearGradient(0, 0, 0, H);
-  [
-    [0, "#1079fa"],
-    [0.224, "#20c7ff"],
-    [0.416, "#a8faff"],
-    [0.425, "#42d9ff"],
-    [0.54, "#18e7ec"],
-    [0.76, "#00aaff"],
-    [1, "#0a5fe9"],
-  ].forEach(([p, col]) => bg.addColorStop(p, col));
+  (pref.night
+    ? [
+        [0, "#160d60"],
+        [0.25, "#5930b1"],
+        [0.422, "#ff98ba"],
+        [0.426, "#764cd8"],
+        [0.56, "#136eca"],
+        [1, "#1b1069"],
+      ]
+    : [
+        [0, "#1079fa"],
+        [0.224, "#20c7ff"],
+        [0.416, "#a8faff"],
+        [0.425, "#42d9ff"],
+        [0.54, "#18e7ec"],
+        [0.76, "#00aaff"],
+        [1, "#0a5fe9"],
+      ]
+  ).forEach(([p, col]) => bg.addColorStop(p, col));
   g.fillStyle = bg;
   g.fillRect(0, 0, W, H);
   let rad = g.createRadialGradient(
@@ -83,7 +93,7 @@ function splash() {
     H * 0.51,
     Math.min(W, H) * 0.65,
   );
-  rad.addColorStop(0, "#efffff9c");
+  rad.addColorStop(0, pref.night ? "#5afaff55" : "#efffff9c");
   rad.addColorStop(1, "#ffffff00");
   g.fillStyle = rad;
   g.fillRect(0, 0, W, H);
@@ -92,6 +102,24 @@ function splash() {
     g.ellipse(x, y, w, h, 0, 0, T);
     g.fillStyle = col;
     g.fill();
+  }
+  if (pref.night) {
+    for (let i = 1; i < 110; i++)
+      oval(
+        (((i * 379) % 113) / 113) * W,
+        (((i * 109) % 121) / 121) * horizon,
+        (i % 2) + 0.65,
+        (i % 2) + 0.65,
+        "#ffffffaa",
+      );
+    let radius = Math.min(0.056 * H, W * 0.065),
+      cx = W * 0.81,
+      cy = H * 0.29;
+    g.save();
+    g.shadowColor = "#ffed97";
+    g.shadowBlur = 38;
+    oval(cx, cy, radius, radius, "#fff5b8");
+    g.restore();
   }
   for (let side of [0, 1]) {
     g.save();
@@ -102,8 +130,8 @@ function splash() {
         x = i === 1 ? W * 0.237 : 0,
         y = i === 2 ? -H * 0.246 : -i * H * 0.038;
       let gr = g.createLinearGradient(0, y - k * 0.38, 0, y);
-      gr.addColorStop(0, "#fff");
-      gr.addColorStop(1, "#b3f4ff");
+      gr.addColorStop(0, pref.night ? "#a787f3" : "#fff");
+      gr.addColorStop(1, pref.night ? "#614cd4" : "#b3f4ff");
       for (let [a, b, r] of [
         [-0.28, 0.1, 0.39],
         [0.1, 0.1, 0.31],
@@ -210,11 +238,14 @@ function icon() {
 }
 sound.onclick = () => {
   muted = !muted;
+  pref.mute = muted;
+  savePref();
   icon();
   tone(600);
 };
 function dialog(title, txt, label, fn) {
   options.replaceChildren();
+  panel.scrollTop = 0;
   styleBtn.hidden = state !== "career";
   panel.hidden = false;
   dash.hidden = true;
@@ -273,7 +304,10 @@ styleBtn.onclick = () => {
 };
 function progress() {
   cash.textContent = profile.wallet || 0;
-  levelBtn.innerHTML = symbol("botIcon") + levels[difficulty];
+  levelBtn.innerHTML =
+    modeIndex === 5
+      ? symbol("zenIcon") + "Соло"
+      : symbol("botIcon") + levels[difficulty];
   careerBtn.innerHTML =
     symbol("star") +
     "<span>Ур. " +
@@ -316,17 +350,11 @@ careerBtn.onclick = () => {
       "\nЗахваты " +
       profile.loops +
       "  ·  Выбито " +
-      profile.cuts +
-      "\n\n" +
-      medals
-        .map(
-          (v, i) =>
-            (profile.badges.includes(i) ? "★ " : "○ ") + v + " — " + goals[i],
-        )
-        .join("\n"),
+      profile.cuts,
     "Назад",
     reset,
   );
+  careerDetails();
 };
 function burst(p, col, n = 14) {
   for (let i = 0; i < n; i++) {
@@ -347,6 +375,7 @@ function flash(msg) {
   alertUntil = time + 1.6;
 }
 function summary(title) {
+  let extra = results(title);
   let win = title === "Победа!",
     xp = Math.round(
       loops * 6 + kills * 15 + (win ? 60 : 0) + Math.min(20, time / 4),
@@ -372,15 +401,33 @@ function summary(title) {
   );
   localStorage.loopCareer = JSON.stringify(profile);
   progress();
-  tone(win ? 880 : 180);
+  tone(win || zen ? 880 : 180);
+  if (zen)
+    return (
+      "Площадь " +
+      me.t.score.toFixed(2) +
+      "% · Захваты " +
+      loops +
+      "\nЛучшая петля " +
+      largest.toFixed(2) +
+      "%\n" +
+      Math.floor(time) +
+      " с · +" +
+      me.coins +
+      " ◆ · +" +
+      xp +
+      " опыта" +
+      (earned.length ? "\n★ " + earned.join(" · ") : "")
+    );
   return (
+    extra +
     titles[modeIndex] +
     "  ·  " +
     levels[difficulty] +
     "  ·  " +
     Math.floor(time) +
     " с  ·  +" +
-    me.coins +
+    (me.coins + (rewarded ? 3 : 0)) +
     " ◆\nМесто #" +
     me.rank +
     "  ·  Площадь " +
@@ -403,18 +450,20 @@ function summary(title) {
   );
 }
 
-let modeIndex = 0,
+let modeIndex = pref.mode,
   team = false;
-const titles = ["Классика", "Гонка", "3 на 3", "Кристаллы"];
+const titles = ["Классика", "Гонка", "3 на 3", "Кристаллы", "Маяк", "Дзен"];
 const brief = [
   "Останься последним на арене",
   "Захвати больше всех за 90 секунд",
   "Общая база · Возрождения · 90 секунд",
   "Собери больше всех кристаллов за 60 секунд",
+  "Удерживай золотой круг · 75 секунд",
+  "Рисуй петли без соперников и таймера",
 ];
-const modeIcons = ["cup", "bolt", "botIcon", "gem"];
-const costumes = ["Корона", "Кепка", "Пират", "Чародей"],
-  prices = [0, 5, 12, 22];
+const modeIcons = ["cup", "bolt", "botIcon", "gem", "star", "zenIcon"];
+const costumes = ["Корона", "Кепка", "Пират", "Чародей", "Диджей"],
+  prices = [0, 5, 12, 22, 16];
 const colorNames = [
   "Лазурь",
   "Клубника",
@@ -455,30 +504,34 @@ modes.onclick = () =>
       i === modeIndex,
       () => {
         modeIndex = i;
+        pref.mode = i;
+        savePref();
         reset();
       },
     ]),
   );
 levelBtn.onclick = () =>
-  showOptions(
-    "Сложность ботов",
-    "",
-    levels.map((n, i) => [
-      "botIcon",
-      n,
-      [
-        "Больше времени, чтобы вернуться на базу",
-        "Боты охотятся и защищают свою базу",
-        "Быстрые перехваты и дальняя разведка",
-      ][i],
-      difficulty === i,
-      () => {
-        difficulty = i;
-        localStorage.loopLevel = i;
-        reset();
-      },
-    ]),
-  );
+  modeIndex === 5
+    ? settings()
+    : showOptions(
+        "Сложность ботов",
+        "",
+        levels.map((n, i) => [
+          "botIcon",
+          n,
+          [
+            "Больше времени, чтобы вернуться на базу",
+            "Боты охотятся и защищают свою базу",
+            "Быстрые перехваты и дальняя разведка",
+          ][i],
+          difficulty === i,
+          () => {
+            difficulty = i;
+            localStorage.loopLevel = i;
+            reset();
+          },
+        ]),
+      );
 function wardrobe() {
   if (state !== "menu") return;
   shopPreview = wear;
@@ -532,7 +585,7 @@ backMenu.onclick = exitShop;
 shop.onclick = () => (state === "fitting" ? exitShop() : wardrobe());
 function cycle(n) {
   if (state === "fitting") {
-    shopPreview = (shopPreview + n + 4) % 4;
+    shopPreview = (shopPreview + n + costumes.length) % costumes.length;
     repaintShop();
   } else select(n);
   tone(n === 1 ? 560 : 460);
@@ -590,6 +643,8 @@ skin.onkeydown = (e) => {
 };
 zoom.onclick = () => {
   wide = !wide;
+  pref.wide = wide;
+  savePref();
   zoom.setAttribute("aria-pressed", String(wide));
   if (!running) draw();
 };
@@ -597,6 +652,8 @@ function layoutGame(active) {
   stats.hidden = zoom.hidden = !active;
   shop.hidden = careerBtn.hidden = active;
   rank.hidden = !active;
+  settingsBtn.hidden = active;
+  skills.hidden = !active;
 }
 function place(radius, a) {
   return { x: O + radius * cos(a), y: O + radius * sin(a), back: 0 };
@@ -618,6 +675,8 @@ function freeSpot() {
     candidate = place(30 + Math.random() * 144, Math.random() * T);
     const far = (p, r) => hypot(candidate.x - p.x, candidate.y - p.y) > r;
     if (
+      portals.every((p) => far(p, 18)) &&
+      magnets.every((p) => far(p, 15)) &&
       pads.every((p) => far(p, 16)) &&
       chests.every((p) => far(p, 15)) &&
       players.every((p) => far(p, 14)) &&
@@ -636,6 +695,7 @@ function collect(p, n) {
   }
 }
 function interact(p) {
+  collectExtras(p);
   if (p.pad <= time) {
     for (let pad of pads)
       if (hypot(pad.x - p.x, pad.y - p.y) < 6) {
@@ -651,7 +711,11 @@ function interact(p) {
   }
   if (p === me || hunt) {
     for (let jewel of gems) {
-      if (time < jewel.back || hypot(jewel.x - p.x, jewel.y - p.y) > 4.95)
+      if (
+        time < jewel.back ||
+        hypot(jewel.x - p.x, jewel.y - p.y) >
+          (p === me && pull > time ? 22 : 4.95)
+      )
         continue;
       collect(p, 1);
       Object.assign(jewel, freeSpot());
@@ -677,22 +741,38 @@ function interact(p) {
   }
 }
 function updateRanking() {
-  let sorted = hunt
-    ? [...players].sort((a, b) => b.coins - a.coins || b.t.score - a.t.score)
+  let personal = hunt || beacon,
+    focus = personal ? me : me.t;
+  let sorted = personal
+    ? [...players].sort(
+        (a, b) =>
+          (hunt ? b.coins - a.coins : b.hold - a.hold) || b.t.score - a.t.score,
+      )
     : [...teams].sort((a, b) => b.score - a.score);
-  me.rank = sorted.indexOf(hunt ? me : me.t) + 1;
+  me.rank = sorted.indexOf(focus) + 1;
+  let shown = sorted.filter((v) => personal || v.score).slice(0, 3);
+  if (me.rank > 3) shown.push(focus);
+  let rows = shown.map((v) => {
+    let label = personal
+      ? v.tag + " " + (hunt ? v.coins + " ◆" : v.hold.toFixed(1) + " с")
+      : v.name + " " + v.score.toFixed(1) + "%";
+    return [
+      sorted.indexOf(v) + 1 + " " + label,
+      (personal ? v.t : v).col,
+      v === focus,
+    ];
+  });
+  let key = JSON.stringify(rows);
+  if (rank.dataset.key === key) return;
+  rank.dataset.key = key;
   rank.replaceChildren(
-    ...sorted
-      .filter((t) => hunt || t.score)
-      .slice(0, 3)
-      .map((t) => {
-        let el = document.createElement("div");
-        el.style.background = hunt ? t.t.col : t.col;
-        el.textContent = hunt
-          ? t.tag + "  " + t.coins + " ◆"
-          : t.name + "  " + t.score.toFixed(1) + "%";
-        return el;
-      }),
+    ...rows.map(([text, color, active]) => {
+      let b = document.createElement("div");
+      b.textContent = text;
+      b.style.background = color;
+      if (active) b.className = "mine";
+      return b;
+    }),
   );
 }
 const N = 400,
@@ -734,13 +814,15 @@ function start() {
   state = "run";
   layoutGame(true);
   hunt = modeIndex === 3;
-  matchEnd = hunt ? 60 : 90;
-  wide = false;
-  zoom.setAttribute("aria-pressed", "false");
+  startTide();
+  rank.hidden = zen;
+  faceUI.hidden = zen;
+  wide = pref.wide;
+  zoom.setAttribute("aria-pressed", String(wide));
   menu.hidden = panel.hidden = true;
   help.textContent = "Ⅱ";
   dash.hidden = false;
-  timed = modeIndex !== 0;
+  if (pref.music && !muted) tone(390);
   team = modeIndex === 2;
   time = cool = freeze = kills = area = notice = 0;
   drag = null;
@@ -755,7 +837,7 @@ function start() {
       hypot((i % N) + 0.5 - O, Math.floor(i / N) + 0.5 - O) > R ? 255 : 0;
     if (!land[i]) area++;
   }
-  teams = Array.from({ length: team ? 2 : 7 }, (_, i) => {
+  teams = Array.from({ length: zen ? 1 : team ? 2 : 7 }, (_, i) => {
     let a = (i * T) / 6,
       r = i ? 123 : 0,
       x = team ? O + (i ? 83 : -83) : O + r * cos(a),
@@ -771,7 +853,7 @@ function start() {
         : ["Ты", "Мио", "Зефир", "Луна", "Фокс", "Пикс", "Киви"][i],
     };
   });
-  players = Array.from({ length: team ? 6 : 7 }, (_, i) => {
+  players = Array.from({ length: zen ? 1 : team ? 6 : 7 }, (_, i) => {
     let t = teams[team ? Math.floor(i / 3) : i];
     return {
       t,
@@ -794,8 +876,9 @@ function start() {
   items = Array.from({ length: 6 }, (_, i) => [
     O + 65 * cos((i * T) / 6),
     O + 65 * sin((i * T) / 6),
-    i % 2,
+    zen ? 1 : i % 2,
   ]);
+  preparePlayers();
   scatter();
   refresh();
   tone(520);
@@ -843,6 +926,7 @@ function refresh() {
   }
 }
 function claim(p) {
+  let gain = 0;
   let id = p.t.id,
     end = 0;
   for (let i = 0; i < L; i++) mask[i] = +(land[i] === id);
@@ -864,12 +948,15 @@ function claim(p) {
   for (let i = 0; i < L; i++)
     if (mask[i] !== 2 && land[i] !== 255 && land[i] !== id) {
       if (land[i]) teams[land[i] - 1].changed = true;
+      gain++;
       land[i] = id;
       p.t.changed = true;
     }
   p.path = [];
   dirty = true;
   if (p === me) {
+    added = (gain / area) * 100;
+    largest = Math.max(largest, added);
     loops++;
     burst(p, "#fff");
     tone(610 + (loops % 5) * 60);
@@ -886,6 +973,25 @@ function down(p, by) {
     flash("Щит вернул на базу");
     return;
   }
+  if (zen) {
+    p.path = [];
+    revive(p);
+    flash("Попробуй ещё одну петлю");
+    return;
+  }
+  if (p === marked && by === me && !rewarded) {
+    profile.wallet += 3;
+    rewarded = true;
+    localStorage.loopCareer = JSON.stringify(profile);
+    eventLog("Заказ выполнен · +3 ◆");
+  }
+  eventLog(
+    by === p
+      ? p.tag + " · свой след"
+      : by
+        ? by.tag + " ✂ " + p.tag
+        : p.tag + " · потеря базы",
+  );
   burst(p, p.t.col, 26);
   p.dead = true;
   p.path = [];
@@ -898,15 +1004,21 @@ function down(p, by) {
     flash(combo > 1 ? "Серия ×" + combo : "Выбит " + p.tag);
     tone(840);
   }
-  if (p === me && (team || hunt)) {
+  if (p === me && (team || hunt || beacon)) {
     p.sprint = 0;
     tone(170);
     cool = 0;
   }
-  if (team || hunt) return;
+  if (team || hunt || beacon) return;
   p.t.changed = true;
   if (p === me) {
-    finish(by === p ? "Ты пересёк свой след" : "Ты выбыл");
+    finish(
+      by === p
+        ? "Ты пересёк свой след"
+        : by
+          ? "Тебя выбил " + by.tag
+          : "База потеряна",
+    );
     return;
   }
   for (let i = 0; i < L; i++) if (land[i] === p.t.id) land[i] = 0;
@@ -915,7 +1027,7 @@ function down(p, by) {
 function revive(p) {
   let k = land.indexOf(p.t.id);
   if (k < 0) {
-    if (!hunt) return;
+    if (!hunt && !beacon) return;
     let spot = place(140, Math.random() * T);
     for (let i = 0; i < 32; i++) {
       let b = place(45 + Math.random() * 123, Math.random() * T);
@@ -932,7 +1044,7 @@ function revive(p) {
     k = at(spot.x, spot.y);
   }
   let pick = at(p.t.x, p.t.y);
-  if (land[pick] !== p.t.id) pick = k;
+  pick = saferBase(p, k);
   p.x = (pick % N) + 0.5;
   p.y = Math.floor(pick / N) + 0.5;
   p.dead = false;
@@ -959,7 +1071,7 @@ function bot(p, dt, speed) {
     if (b !== me || time > [12, 6, 3][skill]) {
       for (let j = 0; j < b.path.length; j += 3) {
         let v = b.path[j],
-          d = dist(v);
+          d = dist(v) * (skill === 2 && b.shield ? 2.1 : 1);
         if (d < range) {
           range = d;
           target = v;
@@ -1055,6 +1167,16 @@ function bot(p, dt, speed) {
       }
     }
   }
+  goal = tactical(p, dist, aim, goal);
+  if (
+    skill &&
+    p.nextDash <= time &&
+    cos(p.a - goal) > 0.91 &&
+    ((p.hunt && range > 10 && range < 28) || (p.returning && danger < 19))
+  ) {
+    p.sprint = time + 0.44;
+    p.nextDash = time + (skill === 2 ? 8 : 13);
+  }
   // Simulate candidate headings with the same turning radius used in play.
   let high = -Infinity;
   for (let offset of [
@@ -1108,7 +1230,7 @@ function bot(p, dt, speed) {
 }
 function move(p, dt) {
   if (p.dead) {
-    if ((team || hunt) && time >= p.back) revive(p);
+    if ((team || hunt || beacon) && time >= p.back) revive(p);
     return;
   }
   let speed =
@@ -1120,6 +1242,7 @@ function move(p, dt) {
         ? 11
         : [23, 28, 33][difficulty];
   if (p.sprint > time) speed *= 1.44;
+  if (p.slow > time) speed *= 0.32;
   if (p !== me) bot(p, dt, speed);
   let diff = p.goal - p.a;
   p.a += Math.max(-8 * dt, Math.min(8 * dt, atan2(sin(diff), cos(diff))));
@@ -1214,6 +1337,12 @@ onkeydown = (e) => {
     keys.add(e.code);
     keyboard();
   }
+  if (!e.repeat) {
+    if (e.code === "KeyQ") skillUse();
+    if (e.code === "KeyE") teleport();
+    if (e.code === "KeyF" && !zen) react();
+    if (e.code === "KeyM") largeMap = !largeMap;
+  }
   if (!e.repeat && e.code === "KeyV") zoom.click();
   if (e.code === "Space") {
     e.preventDefault();
@@ -1232,12 +1361,13 @@ function boost() {
 dash.onpointerdown = boost;
 field.onpointerdown = (e) => {
   if (state !== "run") return;
+  if (mapTouch(e.clientX, e.clientY)) return;
   field.setPointerCapture(e.pointerId);
   drag = { x: e.clientX, y: e.clientY, id: e.pointerId };
   if (e.pointerType === "mouse") steer(e.clientX - W / 2, e.clientY - H / 2);
 };
 field.onpointermove = (e) => {
-  if (state !== "run") return;
+  if (state !== "run" || largeMap) return;
   if (e.pointerType === "mouse" && running) {
     if (hypot(e.clientX - W / 2, e.clientY - H / 2) > 12)
       steer(e.clientX - W / 2, e.clientY - H / 2);
@@ -1247,22 +1377,28 @@ field.onpointermove = (e) => {
   let x = e.clientX - drag.x,
     y = e.clientY - drag.y,
     d = hypot(x, y);
-  if (d > 6) {
+  let radius = [68, 42, 24][pref.sensitivity];
+  if (d > radius / 7) {
     steer(x, y);
     drag.dx = x;
     drag.dy = y;
   }
-  if (d > 42) {
-    drag.x += x * (1 - 42 / d);
-    drag.y += y * (1 - 42 / d);
-    drag.dx = (x * 42) / d;
-    drag.dy = (y * 42) / d;
+  if (d > radius) {
+    drag.x += x * (1 - radius / d);
+    drag.y += y * (1 - radius / d);
+    drag.dx = (x * radius) / d;
+    drag.dy = (y * radius) / d;
   }
 };
 field.onpointerup = field.onpointercancel = () => (drag = null);
 function hud() {
+  tideHUD();
   let txt =
-    (hunt ? me.coins + " ◆" : me.t.score.toFixed(1) + "%") +
+    (beacon
+      ? me.hold.toFixed(1) + " с"
+      : hunt
+        ? me.coins + " ◆"
+        : me.t.score.toFixed(1) + "%") +
     "  ·  #" +
     me.rank +
     "  ·  ✖ " +
@@ -1271,6 +1407,9 @@ function hud() {
     (me.shield ? "  🛡" : "") +
     (timed ? "\n⏱ " + Math.ceil(Math.max(0, matchEnd - time)) + " с" : "") +
     (freeze > time ? "  ❄ " + Math.ceil(freeze - time) + " с" : "");
+  if (zen)
+    txt =
+      me.t.score.toFixed(1) + "% · Петли " + loops + " · " + me.coins + " ◆";
   if (stats.textContent !== txt) stats.textContent = txt;
   let label = cool > time ? String(Math.ceil(cool - time)) : symbol("bolt");
   if (dash.dataset.label !== label) {
@@ -1306,7 +1445,7 @@ function draw(dt = 0.016) {
     c.translate(W / 2 - me.x * s, H / 2 - me.y * s);
     c.scale(s, s);
     disk(O, O, R + 2, "white");
-    disk(O, O, R, "#e1faf5");
+    disk(O, O, R, pref.night ? "#252551" : "#e1faf5");
     c.lineJoin = c.lineCap = "round";
     for (let t of teams) {
       c.save();
@@ -1386,9 +1525,15 @@ function draw(dt = 0.016) {
       }
     c.restore();
   }
-  let r = Math.min(68, W * 0.12, H * 0.14),
+  drawExtras(s);
+  let r = largeMap ? Math.min(W, H) * 0.355 : Math.min(68, W * 0.12, H * 0.14),
     x = r + 16,
     y = H - r - 22;
+  if (largeMap) {
+    x = W / 2;
+    y = H / 2;
+  }
+  mapSize = { x, y, r };
   disk(x, y, r + 3, "white");
   disk(x, y, r, "#c7e4f7");
   c.save();
@@ -1399,6 +1544,7 @@ function draw(dt = 0.016) {
     c.fill(t.shape, "evenodd");
   }
   c.restore();
+  drawMap(x, y, r);
   for (let p of players)
     if (!p.dead) {
       let a = x + ((p.x - O) * r) / O,
@@ -1409,6 +1555,7 @@ function draw(dt = 0.016) {
   for (let v of chests)
     if (v.back <= time)
       disk(x + ((v.x - O) * r) / O, y + ((v.y - O) * r) / O, 2.4, "#ff9b0a");
+  if (largeMap) return;
   let threat =
     me.path.length &&
     players.some(
@@ -1449,7 +1596,7 @@ function draw(dt = 0.016) {
         ? "Возрождение через " + Math.ceil(me.back - time)
         : !running
           ? "Веди пальцем или кликни"
-          : "Захвачено!",
+          : "+" + added.toFixed(2) + "%",
       H / 2 + Math.min(H * 0.25, 26 * s + 20),
     );
   if (drag && drag.dx !== undefined) {
@@ -1462,7 +1609,11 @@ function finish(title) {
   hud();
   zoom.hidden = true;
   dialog(title, summary(title), "Ещё раз", start);
+  if (zen) addAction("Сохранить рисунок · PNG", postcard);
 }
+const rules =
+  "Веди пальцем, мышью или клавишами WASD. Замкни петлю на своей земле. Перережь след соперника и береги свой. В 3 на 3 союзники делят землю.\n\n⚡ Рывок — пробел или кнопка. Розовые дорожки ускоряют всех. ❄ Заморозка на 5 с. ★ Широкий след на 8 с.\n\nСундук спасает от одного обрыва следа и возвращает домой. Кристаллы открывают головные уборы. В режиме «Кристаллы» можно возрождаться. При равном счёте решает площадь.\n\nКнопка с рамкой или V меняет ракурс." +
+  "\n\nQ — способность, E — портал, F — эмоция, M — карта. Выбери способность в настройках. За метку 🎯 дают 3 кристалла.";
 function pause() {
   let run = state === "run";
   state = "pause";
@@ -1470,10 +1621,26 @@ function pause() {
   home.hidden = !run;
   dialog(
     run ? "Пауза" : "Как играть",
-    "Веди пальцем, мышью или клавишами WASD. Замкни петлю на своей земле. Перережь след соперника и береги свой. В 3 на 3 союзники делят землю.\n\n⚡ Рывок — пробел или кнопка. Розовые дорожки ускоряют всех. ❄ Заморозка на 5 с. ★ Широкий след на 8 с.\n\nСундук спасает от одного обрыва следа и возвращает домой. Кристаллы открывают головные уборы. В режиме «Кристаллы» можно возрождаться. При равном счёте решает площадь.\n\nКнопка с рамкой или V меняет ракурс.",
+    rules,
     run ? "Продолжить" : "Понятно",
     run ? resume : reset,
   );
+  if (run) {
+    desc.textContent =
+      brief[modeIndex] +
+      "\n" +
+      (zen ? "Без ограничения времени" : "В матче " + Math.floor(time) + " с") +
+      " · " +
+      loops +
+      " захватов";
+    if (zen) addAction("Завершить рисунок", () => finish("Сессия завершена"));
+    addAction("Начать заново", start);
+    addAction("Как играть", () => {
+      state = "run";
+      pause();
+      desc.textContent = rules;
+    });
+  } else addAction("15 новинок и 20 улучшений", () => release());
 }
 function resume() {
   state = "run";
@@ -1490,6 +1657,7 @@ function reset() {
   menu.hidden = home.hidden = false;
   panel.hidden = dash.hidden = true;
   rank.replaceChildren();
+  rank.dataset.key = "";
   help.textContent = "?";
   select();
   splash();
@@ -1504,6 +1672,7 @@ document.onvisibilitychange = () => {
 };
 function tick(dt) {
   time += dt;
+  playTide(dt);
   for (let p of players) {
     move(p, dt);
     if (state !== "run") return;
@@ -1520,7 +1689,9 @@ function tick(dt) {
         if (state !== "run") return;
       }
   }
-  if (players.slice(1).every((p) => p.dead) && !team && !hunt)
+  if (zen) return;
+  if ((beacon || hunt) && time >= matchEnd) updateRanking();
+  if (!beacon && players.slice(1).every((p) => p.dead) && !team && !hunt)
     finish("Победа!");
   else if (timed && time >= matchEnd)
     finish(me.rank === 1 ? "Победа!" : "Время вышло");
@@ -1530,6 +1701,7 @@ let last = 0,
 function frame(now) {
   let dt = Math.min(0.07, (now - last) / 1000);
   last = now;
+  scoreMusic();
   if (!inArena()) {
     if (now - lastIntro > 1000 / 45) {
       preview(now / 1000);
@@ -1548,6 +1720,7 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
+tideUI();
 onresize = resize;
 resize();
 select();

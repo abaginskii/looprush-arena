@@ -203,7 +203,41 @@ function createIsland(canvas) {
     specular: 0x222033,
   });
   function hat(g, index) {
-    if (index === 0) {
+    if (index === 4) {
+      line(
+        g,
+        "#1b1648",
+        [
+          [-1.28, 1.31, 0],
+          [-1.18, 2.38, 0],
+          [0, 2.84, 0],
+          [1.18, 2.38, 0],
+          [1.28, 1.31, 0],
+        ],
+        0.139,
+      );
+      line(
+        g,
+        "#00f7ff",
+        [
+          [-1.28, 1.31, 0.118],
+          [-1.18, 2.38, 0.118],
+          [0, 2.84, 0.118],
+          [1.18, 2.38, 0.118],
+          [1.28, 1.31, 0.118],
+        ],
+        0.043,
+      );
+      for (let d of [-1, 1]) {
+        let b = group(g, d * 1.17, 1.32, 0.15);
+        b.rotation.y = 0.83 * d;
+        ball(b, "#2c1558", 0, 0, 0, 0.378, 0.531, 0.367);
+        let rim = ring(b, mat("#25fbff", true), 0, 0, 0.25, 0.287, 0.051);
+        rim.rotation.x = 0;
+        rim.scale.y = 1.28;
+        star(b, 0, 0, 0.378, 0.178, "#ff47be");
+      }
+    } else if (index === 0) {
       let crown = group(g, -0.16, 2.25, 0);
       crown.rotation.z = 0.14;
       cyl(crown, gold, 0, 0.12, 0, 0.48, 0.28, 0.42);
@@ -534,6 +568,7 @@ function createIsland(canvas) {
   }
   let previous = 0;
   function lobby(now, color, style) {
+    ambiance();
     let dt = Math.min(0.05, Math.max(0, now - previous));
     previous = now;
     if (shown !== color + style) {
@@ -780,6 +815,21 @@ function createIsland(canvas) {
         0.01,
       );
       top.position.z = 0.245;
+    } else if (type === "magnet") {
+      line(
+        g,
+        "#fe2356",
+        [
+          [-0.3, 0.28, 0],
+          [-0.3, -0.17, 0],
+          [0, -0.42, 0],
+          [0.3, -0.17, 0],
+          [0.3, 0.28, 0],
+        ],
+        0.137,
+      );
+      for (let sign of [-1, 1])
+        box(g, "#e1fbff", sign * 0.3, 0.35, 0, 0.28, 0.23, 0.27, 0.03);
     } else if (type === "ice") {
       for (let i = 0; i < 6; i++) {
         let arm = group(g);
@@ -828,7 +878,7 @@ function createIsland(canvas) {
     return bake(g);
   }
   let prototypes = {};
-  for (let type of ["gem", "ice", "star", "chest", "pad"])
+  for (let type of ["gem", "ice", "star", "chest", "magnet", "pad"])
     prototypes[type] = pickup(type);
   let pools = {};
   function spawn(kind, i) {
@@ -875,6 +925,68 @@ function createIsland(canvas) {
     stripes.setMatrixAt(count, temp.matrix);
     stripes.setColorAt(count++, tint.set(color));
   }
+  let gates = [-1, 1].map((side) => {
+    let g = group(arena);
+    ring(g, mat("#6a26ea", true), 0, 0, 0, 8.5, 1.25);
+    ring(g, mat("#f19cff", true), 0, 0.87, 0, 8.5, 0.51);
+    ring(g, mat("#a527fa", true), 0, 0.3, 0, 6.6, 0.59);
+    for (let j = 0; j < 6; j++) {
+      let a = (tau * j) / 6;
+      ball(g, mat("#fff", true), 8.5 * sin(a), 1.45, 8.5 * cos(a), 0.77);
+    }
+    return g;
+  });
+  let beaconObject = group(arena);
+  ring(beaconObject, mat("#ffb400", true), 0, 0.12, 0, 18, 1.04);
+  ring(beaconObject, mat("#fff5ae", true), 0, 0.72, 0, 18, 0.64);
+  for (let i = 0; i < 8; i++) {
+    let a = (tau * i) / 8;
+    star(beaconObject, 18 * cos(a), 1.2, 18 * sin(a), 1.34).rotation.x = -1;
+  }
+  const tower = group(beaconObject);
+  cyl(tower, "#30399d", 0, 0.35, 0, 3.8, 0.7, 4.2);
+  cyl(tower, white, 0, 2.1, 0, 2.43, 2.9, 3.2);
+  cyl(tower, "#ff314c", 0, 4.35, 0, 2, 1.9, 2.48);
+  cyl(tower, white, 0, 6.27, 0, 1.58, 2, 2);
+  cyl(tower, "#242957", 0, 7.36, 0, 2.55, 0.61, 2.55);
+  cyl(tower, mat("#fff68e", true), 0, 8.94, 0, 1.7, 2.68);
+  cyl(tower, "#fe353e", 0, 11.3, 0, 0.06, 2.25, 2.4);
+  ball(tower, mat("#ffe323", true), 0, 12.58, 0, 0.68);
+  const shaft = mesh(
+    tower,
+    new Q.CylinderGeometry(4, 0.3, 15, 12),
+    new Q.MeshBasicMaterial({
+      color: "#fff383",
+      transparent: true,
+      opacity: 0.23,
+      depthWrite: false,
+    }),
+    7,
+    9,
+    0,
+  );
+  shaft.rotation.z = -Math.PI / 2;
+  let nightOn;
+  function ambiance() {
+    if (nightOn === pref.night) return;
+    nightOn = pref.night;
+    mat("#dff8ef", true).color.set(nightOn ? "#252551" : "#dff8ef");
+    spots.material.color.set(nightOn ? "#474175" : "#c5ede3");
+    sea.color.set(nightOn ? "#120f44" : "#3cceeb");
+    mat("#68e4ed", true).color.set(nightOn ? "#4539a0" : "#68e4ed");
+    mat("#142a87", true).color.set(nightOn ? "#fffab7" : "#142a87");
+    for (let island of shores)
+      island.children[0].traverse((m) => {
+        if (m.isMesh) {
+          m.material = nightOn ? dusk : gloss;
+        }
+      });
+  }
+  let dusk = new Q.MeshPhongMaterial({
+    vertexColors: true,
+    color: "#8983dc",
+    emissive: "#20114e",
+  });
   let units = [],
     ground = [],
     tracked,
@@ -925,6 +1037,7 @@ function createIsland(canvas) {
     });
   }
   function game(t, dt) {
+    ambiance();
     if (tracked !== players) begin();
     let damping = 1 - Math.exp(-dt * 7);
     let target = wide ? 1.39 : 1.006;
@@ -962,6 +1075,35 @@ function createIsland(canvas) {
       g.position.set(v.x, land[at(v.x, v.y)] ? 1.52 : 0.12, v.y);
       g.rotation.y = -v.dir - Math.PI / 2;
     });
+    gates.forEach((g, i) => {
+      let v = portals[i];
+      g.position.set(v.x, land[at(v.x, v.y)] ? 1.63 : 0.27, v.y);
+      g.rotation.y = t * 1.66;
+    });
+    beaconObject.visible = !!zone;
+    if (zone) {
+      beaconObject.position.set(zone.x, 1.8, zone.y);
+      beaconObject.rotation.y = t * 0.37;
+    }
+    magnets.forEach((v, i) =>
+      floating("magnet", i, v.x, v.y, 8, t, v.back <= time),
+    );
+    for (let i = 0; i < 12; i++) {
+      let m = shower[i];
+      floating(
+        "gem",
+        i + 42,
+        m?.x || 0,
+        m?.y || 0,
+        6.6,
+        t,
+        !!m && m.back <= time,
+      );
+      if (m && m.back <= time) {
+        let g = pools.gem[i + 42];
+        g.children[0].position.y += Math.max(0, (m.ends - time - 9) * 5);
+      }
+    }
     count = 0;
     for (let j = 0; j < players.length; j++) {
       let p = players[j],
@@ -1031,7 +1173,11 @@ function createIsland(canvas) {
     renderer.render(arena, camera);
   }
   function resize(w, h, d) {
-    renderer.setPixelRatio(Math.min(2, d, Math.sqrt(2350000 / (w * h))));
+    renderer.setPixelRatio(
+      pref.quality
+        ? Math.min(1, d, Math.sqrt(850000 / (w * h)))
+        : Math.min(2, d, Math.sqrt(2350000 / (w * h))),
+    );
     renderer.setSize(w, h, false);
   }
   return {

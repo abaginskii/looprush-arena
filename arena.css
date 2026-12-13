@@ -636,3 +636,168 @@ body:has(.fitting) #careerBtn {
 body:has(#panel:not([hidden])) :is(header, aside) button {
   pointer-events: none;
 }
+#newBtn {
+  position: absolute;
+  top: calc(var(--edge) + 66px);
+  left: var(--edge);
+  font-size: 14px;
+  color: #fff4ab;
+  background: linear-gradient(130deg, #a523da, #4236c2);
+  border: 2px solid #ffc9fe;
+  box-shadow: 0 3px #241466;
+}
+.fitting #newBtn,
+body:has(.fitting) #settingsBtn,
+body:has(#panel:not([hidden])) #skills {
+  display: none;
+}
+#skills button {
+  position: absolute;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+#powerUI {
+  bottom: calc(max(6vmin, env(safe-area-inset-bottom)) + 98px);
+  right: calc(max(5vmin, env(safe-area-inset-right)) + 8px);
+  width: 60px;
+  height: 60px;
+  background: linear-gradient(#bcffff, #62cfff);
+  color: #182a83;
+  border-radius: 50%;
+  font-size: 27px;
+}
+#faceUI {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font: 900 26px Arial;
+  bottom: calc(min(136px, 24vw, 28vh) + 36px);
+  left: 18px;
+}
+#skills #gateUI {
+  background: #622ece;
+  color: white;
+  bottom: 42px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 11px 16px;
+}
+#dash:after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  background: conic-gradient(#4eeaff var(--ready, 360deg), #33267ec9 0);
+  mask: radial-gradient(closest-side, transparent 89%, black 91%);
+  border-radius: 50%;
+}
+#rank .mine {
+  border-color: #ffeb63;
+  box-shadow: 0 0 0 2px #1f3186;
+}
+#panel ol {
+  font: 16px/1.45 system-ui;
+  text-align: left;
+  padding-left: 28px;
+}
+#panel li {
+  margin: 12px 0;
+}
+#panel li::marker {
+  font-weight: bold;
+  color: #7243ce;
+}
+#panel input {
+  user-select: text;
+  display: block;
+  width: 100%;
+  font: 18px r;
+  padding: 10px;
+  border: 2px solid #829fe5;
+  border-radius: 15px;
+  color: var(--ink);
+}
+.scores {
+  text-align: left;
+  font: 14px system-ui;
+}
+.scores div {
+  margin: 14px 0;
+}
+.scores progress {
+  width: 100%;
+  height: 13px;
+  accent-color: #7449f2;
+}
+@media (max-width: 620px) {
+  #newBtn {
+    font-size: 12px;
+    padding: 6px 9px;
+    top: calc(max(var(--edge), env(safe-area-inset-top)) + 52px);
+  }
+  #rank div {
+    padding: 3px 6px;
+    font-size: 11px;
+  }
+  #panel ol {
+    font-size: 15px;
+  }
+}
+@media (max-width: 370px) {
+  header button {
+    padding: 3px 5px;
+  }
+  #shop strong {
+    display: none;
+  }
+  aside {
+    gap: 4px;
+  }
+  #newBtn {
+    top: calc(var(--edge) + 45px);
+    font-size: 11px;
+    padding: 5px;
+  }
+}
+@media (max-height: 550px) {
+  #newBtn {
+    top: 106px;
+    font-size: 11px;
+    padding: 6px;
+  }
+  #powerUI {
+    bottom: calc(6vmin + 73px);
+    right: calc(5vmin + 4px);
+    width: 48px;
+    height: 48px;
+  }
+  #rank div {
+    font-size: 11px;
+  }
+  #panel ol,
+  .scores,
+  #panel input {
+    grid-column: 1/-1;
+  }
+}
+#options label {
+  display: block;
+  text-align: left;
+  font-size: 14px;
+  grid-column: 1/-1;
+}
+#options input {
+  margin-top: 5px;
+}
+@media (min-width: 621px) and (max-width: 850px) and (min-height: 551px) {
+  h1 {
+    top: 22%;
+    font-size: 12vw;
+  }
+}
+@media (max-height: 700px) and (min-height: 551px) and (max-width: 620px) {
+  #newBtn {
+    top: calc(65% - 65px);
+    font-size: 11px;
+  }
+}
