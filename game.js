@@ -91,6 +91,7 @@ sound.onclick = () => {
   tone(600);
 };
 function dialog(title, txt, label, fn) {
+  styleBtn.hidden = state !== "career";
   panel.hidden = false;
   dash.hidden = true;
   heading.textContent = title;
@@ -163,6 +164,175 @@ function splash() {
     c.restore();
   }
 }
+let profile = JSON.parse(
+  localStorage.loopCareer ||
+    '{"xp":0,"wins":0,"rounds":0,"cuts":0,"loops":0,"badges":[]}',
+);
+let difficulty = +(localStorage.loopLevel || 1),
+  loops,
+  fx,
+  feed,
+  alertUntil,
+  magnet,
+  maxScore,
+  combo,
+  lastKill,
+  peak;
+const levels = ["Легко", "Норма", "Эксперт"];
+function daily() {
+  let date = new Date().toDateString();
+  if (profile.date !== date) {
+    profile.date = date;
+    profile.daily = 0;
+  }
+  return profile.daily >= 8
+    ? "✓ Задание дня выполнено"
+    : "Захваты за день · " + profile.daily + "/8 · +50 опыта";
+}
+const styles = ["Классика", "Жемчуг", "Спектр", "Комета"];
+function styleLabel() {
+  let unlocked = Math.min(4, 1 + Math.floor(profile.xp / 150));
+  styleBtn.textContent =
+    "След · " +
+    styles[profile.style || 0] +
+    (unlocked > 1 ? " ›" : " · с ур. 2");
+  styleBtn.disabled = unlocked === 1;
+}
+styleBtn.onclick = () => {
+  profile.style =
+    ((profile.style || 0) + 1) % Math.min(4, 1 + Math.floor(profile.xp / 150));
+  localStorage.loopCareer = JSON.stringify(profile);
+  styleLabel();
+};
+function progress() {
+  levelBtn.textContent = "Боты · " + levels[difficulty] + " ›";
+  careerBtn.textContent =
+    "★ Ур. " +
+    (1 + Math.floor(profile.xp / 150)) +
+    " · " +
+    (profile.xp % 150) +
+    "/150";
+}
+levelBtn.onclick = () => {
+  difficulty = (difficulty + 1) % 3;
+  localStorage.loopLevel = difficulty;
+  progress();
+};
+const medals = [
+  "Пять петель",
+  "Двойной удар",
+  "Десятая часть",
+  "Чемпион",
+  "Ветеран",
+];
+const goals = [
+  "5 захватов за матч",
+  "2 соперника за 8 секунд",
+  "10% арены",
+  "Победа",
+  "10 матчей",
+];
+careerBtn.onclick = () => {
+  state = "career";
+  menu.hidden = true;
+  home.hidden = true;
+  styleLabel();
+  dialog(
+    "Моя карьера",
+    daily() +
+      "\n\nМатчи " +
+      profile.rounds +
+      "  ·  Победы " +
+      profile.wins +
+      "\nЗахваты " +
+      profile.loops +
+      "  ·  Выбито " +
+      profile.cuts +
+      "\n\n" +
+      medals
+        .map(
+          (v, i) =>
+            (profile.badges.includes(i) ? "★ " : "○ ") + v + " — " + goals[i],
+        )
+        .join("\n"),
+    "Назад",
+    reset,
+  );
+};
+function burst(p, col, n = 14) {
+  for (let i = 0; i < n; i++) {
+    let a = Math.random() * T,
+      r = 12 + Math.random() * 29;
+    fx.push({
+      x: p.x,
+      y: p.y,
+      vx: cos(a) * r,
+      vy: sin(a) * r,
+      col,
+      start: time,
+    });
+  }
+}
+function flash(msg) {
+  feed = msg;
+  alertUntil = time + 1.6;
+}
+function summary(title) {
+  let win = title === "Победа!",
+    xp = Math.round(
+      loops * 6 + kills * 15 + (win ? 60 : 0) + Math.min(20, time / 4),
+    );
+  daily();
+  let reward = profile.daily < 8 && profile.daily + loops >= 8;
+  profile.daily += loops;
+  if (reward) xp += 50;
+  let old = Math.floor(profile.xp / 150);
+  profile.xp += xp;
+  profile.rounds++;
+  profile.wins += +win;
+  profile.loops += loops;
+  profile.cuts += kills;
+  let earned = [];
+  [loops >= 5, peak >= 2, maxScore >= 10, win, profile.rounds >= 10].forEach(
+    (met, i) => {
+      if (met && !profile.badges.includes(i)) {
+        profile.badges.push(i);
+        earned.push(medals[i]);
+      }
+    },
+  );
+  localStorage.loopCareer = JSON.stringify(profile);
+  progress();
+  tone(win ? 880 : 180);
+  return (
+    titles[modeIndex] +
+    "  ·  " +
+    levels[difficulty] +
+    "  ·  " +
+    Math.floor(time) +
+    " с\nМесто #" +
+    me.rank +
+    "  ·  Площадь " +
+    me.t.score.toFixed(1) +
+    "%\nЗахваты " +
+    loops +
+    "  ·  Выбито " +
+    kills +
+    "\n\n+" +
+    xp +
+    " опыта  ·  " +
+    (old < Math.floor(profile.xp / 150)
+      ? "Новый уровень!"
+      : "Ур. " + (old + 1)) +
+    (reward ? "\nЗадание дня · +50 включено" : "") +
+    (old < 3 && old < Math.floor(profile.xp / 150)
+      ? "\nНовый след в карьере!"
+      : "") +
+    (earned.length ? "\n★ " + earned.join(" · ") : "")
+  );
+}
+
+progress();
 let modeIndex = 0,
   team = false;
 const titles = ["Классика", "Гонка", "3 на 3"];
@@ -247,6 +417,10 @@ function start() {
   time = cool = freeze = kills = area = notice = 0;
   drag = null;
   running = false;
+  loops = alertUntil = magnet = maxScore = combo = peak = 0;
+  lastKill = -10;
+  fx = [];
+  dirty = false;
   keys.clear();
   for (let i = 0; i < L; i++) {
     land[i] =
@@ -279,13 +453,16 @@ function start() {
       goal: 0,
       path: [],
       dead: false,
-      phase: 0,
+      role: i % 3,
+      think: 0,
+      tag: team ? ["Ты", "Рэй", "Бим", "Мио", "Фокс", "Пикс"][i] : t.name,
     };
   });
   me = players[0];
   items = Array.from({ length: 6 }, (_, i) => [
     O + 65 * cos((i * T) / 6),
     O + 65 * sin((i * T) / 6),
+    i % 2,
   ]);
   refresh();
   tone(520);
@@ -295,6 +472,8 @@ function start() {
 function refresh() {
   dirty = false;
   for (let t of teams) {
+    if (t.shape && !t.changed) continue;
+    t.changed = false;
     let count = 0;
     for (let i = 0; i < L; i++) {
       mask[i] = +(land[i] === t.id);
@@ -318,6 +497,7 @@ function refresh() {
       }
   }
   let sorted = [...teams].sort((a, b) => b.score - a.score);
+  maxScore = Math.max(maxScore, me.t.score);
   me.rank = sorted.indexOf(me.t) + 1;
   if (me.t.score > best) {
     best = me.t.score;
@@ -339,7 +519,7 @@ function claim(p) {
   let id = p.t.id,
     end = 0;
   for (let i = 0; i < L; i++) mask[i] = +(land[i] === id);
-  for (let v of p.path) stamp(mask, v.x, v.y, 2.4, 1);
+  for (let v of p.path) stamp(mask, v.x, v.y, v.w || 2.4, 1);
   function add(i) {
     if (!mask[i]) {
       mask[i] = 2;
@@ -355,23 +535,39 @@ function claim(p) {
     if (i < L - N) add(i + N);
   }
   for (let i = 0; i < L; i++)
-    if (mask[i] !== 2 && land[i] !== 255) land[i] = id;
+    if (mask[i] !== 2 && land[i] !== 255 && land[i] !== id) {
+      if (land[i]) teams[land[i] - 1].changed = true;
+      land[i] = id;
+      p.t.changed = true;
+    }
   p.path = [];
   dirty = true;
   if (p === me) {
-    tone(680);
+    loops++;
+    burst(p, "#fff");
+    tone(610 + (loops % 5) * 60);
     notice = time + 0.6;
   }
 }
 function down(p, by) {
+  burst(p, p.t.col, 26);
   p.dead = true;
   p.path = [];
   p.back = time + 3;
   if (by === me && p !== me) {
     kills++;
+    combo = time - lastKill < 8 ? combo + 1 : 1;
+    peak = Math.max(combo, peak);
+    lastKill = time;
+    flash(combo > 1 ? "Серия ×" + combo : "Выбит " + p.tag);
     tone(840);
   }
+  if (p === me && team) {
+    tone(170);
+    cool = 0;
+  }
   if (team) return;
+  p.t.changed = true;
   if (p === me) {
     finish(by === p ? "Ты пересёк свой след" : "Ты выбыл");
     return;
@@ -387,27 +583,164 @@ function revive(p) {
   p.x = (pick % N) + 0.5;
   p.y = Math.floor(pick / N) + 0.5;
   p.dead = false;
-  p.phase = 0;
+  p.route = null;
+  p.think = 0;
+  p.hunt = false;
   p.a = p.goal = atan2(O - p.y, O - p.x);
 }
+// Pick a route through unclaimed land or across a rival's border.
+// Rescore at reaction intervals, not on every rendered frame.
 function bot(p, dt, speed) {
-  if (!p.phase) {
-    let a = Math.random() * T,
-      r = 17 + Math.random() * 21;
-    if (hypot(p.x - O, p.y - O) > 95)
-      a = atan2(O - p.y, O - p.x) + (Math.random() - 0.5) * 1.3;
-    p.cx = p.x + r * cos(a);
-    p.cy = p.y + r * sin(a);
-    p.radius = r;
-    p.sign = Math.random() < 0.5 ? 1 : -1;
-    p.a = a - (p.sign * PI) / 2;
-    p.phase = 1;
-    p.arc = 0;
+  if (time < p.think) return;
+  let skill = difficulty;
+  p.think = time + [0.23, 0.14, 0.085][skill] + Math.random() * 0.04;
+  let id = p.t.id,
+    home = !p.path.length;
+  let dist = (b) => hypot(b.x - p.x, b.y - p.y);
+  let aim = (b) => atan2(b.y - p.y, b.x - p.x);
+  let target = null,
+    range = [33, 54, 75][skill] * (p.role === 1 ? 1.26 : 1),
+    danger = Infinity;
+  for (let b of players) {
+    if (b.dead || b.t === p.t) continue;
+    if (b !== me || time > [12, 6, 3][skill]) {
+      for (let j = 0; j < b.path.length; j += 3) {
+        let v = b.path[j],
+          d = dist(v);
+        if (d < range) {
+          range = d;
+          target = v;
+        }
+      }
+    }
+    for (let j = 0; j < p.path.length; j += 5) {
+      let v = p.path[j];
+      danger = Math.min(
+        danger,
+        hypot(v.x - b.x - 4 * cos(b.a), v.y - b.y - 4 * sin(b.a)),
+      );
+    }
   }
-  p.arc += (dt * speed) / p.radius;
-  p.goal = atan2(p.cy - p.y, p.cx - p.x) - (p.sign * PI) / 2 + p.sign * 0.014;
-  if ((p.arc >= T - 0.65 && land[at(p.x, p.y)] === p.t.id) || p.arc >= T + 0.15)
-    p.phase = 0;
+  if (home) {
+    p.returning = false;
+    if (!p.route || time > p.until || dist(p.route) < 6) {
+      let high = -Infinity;
+      for (let i = 0; i < 24; i++) {
+        let a = (i * T) / 24,
+          r = 42 + Math.random() * 32,
+          x = p.x + r * cos(a),
+          y = p.y + r * sin(a);
+        if (hypot(x - O, y - O) > R - 12) continue;
+        let value = Math.random() * 25 + cos(a - p.a) * 7;
+        for (let k = 10; k <= r; k += 10) {
+          let owner = land[at(p.x + k * cos(a), p.y + k * sin(a))];
+          value += owner === id ? -6 : owner ? 10 : 4;
+        }
+        for (let b of players)
+          if (b !== p && !b.dead) {
+            let d = hypot(x - b.x, y - b.y);
+            if (b.t === p.t) value -= Math.max(0, 58 - d);
+            else if (p.role === 1) value += Math.max(0, 90 - d) * 0.37;
+            else value -= Math.max(0, 48 - d);
+          }
+        if (value > high) {
+          high = value;
+          p.route = { x, y };
+        }
+      }
+      p.until = time + 2.6;
+    }
+    p.out = p.a;
+    p.side = Math.random() < 0.5 ? 1 : -1;
+  }
+  let len = p.path.length,
+    limit = [46, 32, 28][p.role];
+  if (
+    !home &&
+    (len > limit + 24 || danger < 23 || hypot(p.x - O, p.y - O) > R - 10)
+  )
+    p.returning = true;
+  let goal = aim(p.route || p.t);
+  p.hunt = false;
+  if (
+    target &&
+    (!p.returning || range < Math.min(14, danger)) &&
+    (danger > 17 || range < danger)
+  ) {
+    goal = aim(target);
+    p.hunt = true;
+    p.route = null;
+  } else if (p.returning) {
+    let cost = Infinity;
+    for (let i = 0; i < 32; i++) {
+      let a = (i * T) / 32;
+      for (let r = 2; r < 180; r += 3) {
+        let x = p.x + r * cos(a),
+          y = p.y + r * sin(a);
+        if (hypot(x - O, y - O) > R) break;
+        if (land[at(x, y)] === id) {
+          let score = r - 9 * cos(a - p.a);
+          if (score < cost) {
+            cost = score;
+            goal = a;
+          }
+          break;
+        }
+      }
+    }
+    if (cost === Infinity) goal = aim(p.path[0]);
+  } else if (!home)
+    goal = p.out + p.side * (0.35 + Math.min(2, (len / limit) * 1.6));
+  // Simulate candidate headings with the same turning radius used in play.
+  let high = -Infinity;
+  for (let offset of [
+    0,
+    0.45,
+    -0.45,
+    0.95,
+    -0.95,
+    1.55,
+    -1.55,
+    2.1,
+    -2.1,
+    PI,
+  ]) {
+    let a = goal + offset,
+      x = p.x,
+      y = p.y,
+      dir = p.a,
+      score = 12 * cos(offset) + 2 * cos(a - p.a);
+    for (let k = 1; k <= 8; k++) {
+      let diff = a - dir;
+      dir += Math.max(-0.4, Math.min(0.4, atan2(sin(diff), cos(diff))));
+      x += speed * 0.05 * cos(dir);
+      y += speed * 0.05 * sin(dir);
+      if (hypot(x - O, y - O) > R - 1) {
+        score -= 140 / k;
+        break;
+      }
+      if (land[at(x, y)] === id) {
+        if (!home) score += p.hunt ? 1 : 15;
+        break;
+      }
+      let risk = false;
+      for (let i = 0; i < len - 7; i += 2) {
+        let v = p.path[i];
+        if ((v.x - x) ** 2 + (v.y - y) ** 2 < 25) {
+          risk = true;
+          break;
+        }
+      }
+      if (risk) {
+        score -= 200 / k;
+        break;
+      }
+    }
+    if (score > high) {
+      high = score;
+      p.goal = a;
+    }
+  }
 }
 function move(p, dt) {
   if (p.dead) {
@@ -421,7 +754,7 @@ function move(p, dt) {
         : 34
       : freeze > time && p.t !== me.t
         ? 11
-        : 26;
+        : [23, 28, 33][difficulty];
   if (p !== me) bot(p, dt, speed);
   let diff = p.goal - p.a;
   p.a += Math.max(-8 * dt, Math.min(8 * dt, atan2(sin(diff), cos(diff))));
@@ -448,16 +781,27 @@ function move(p, dt) {
   }
   let last = p.path.at(-1);
   if (land[at(p.x, p.y)] === p.t.id) {
-    if (last) claim(p);
+    if (last) {
+      claim(p);
+      p.route = null;
+      p.think = 0;
+    }
   } else {
     if (!last) p.path.push(old);
     if (!last || hypot(last.x - p.x, last.y - p.y) >= 0.9)
-      p.path.push({ x: p.x, y: p.y });
+      p.path.push({ x: p.x, y: p.y, w: p === me && magnet > time ? 6 : 2.4 });
   }
   if (p === me)
     for (let item of items)
       if (hypot(item[0] - p.x, item[1] - p.y) < 6) {
-        freeze = time + 5;
+        if (item[2]) {
+          magnet = time + 8;
+          flash("Широкий след · 8 с");
+        } else {
+          freeze = time + 5;
+          flash("Заморозка · 5 с");
+        }
+        burst(me, "#ffdf40");
         let a = Math.random() * T;
         item[0] = O + 130 * cos(a);
         item[1] = O + 130 * sin(a);
@@ -599,13 +943,31 @@ function draw() {
     }
   c.textAlign = "center";
   c.font = "bold 8px sans-serif";
-  for (let [x, y] of items) {
-    disk(x, y, 5, "#fff");
-    c.fillStyle = "#3472f8";
-    c.fillText("❄", x, y + 2.7);
+  for (let i = 0; i < me.path.length; i++) {
+    let v = me.path[i];
+    if (v.w === 6) disk(v.x, v.y, 6, "#ffcd32");
+    if (profile.style === 1 && i % 6 === 0) disk(v.x, v.y, 1.45, "white");
+    if (profile.style === 2) disk(v.x, v.y, 1.6, "hsl(" + i * 5 + " 94% 65%)");
+    if (profile.style === 3 && (i + Math.floor(time * 15)) % 12 < 4)
+      disk(v.x, v.y, 1.8, "#ffeb51");
   }
+  for (let [x, y, gold] of items) {
+    disk(x, y, 5, "#fff");
+    c.fillStyle = gold ? "#ff9900" : "#3472f8";
+    c.fillText(gold ? "★" : "❄", x, y + 2.7);
+  }
+  fx = fx.filter((v) => time - v.start < 0.55);
+  for (let v of fx) {
+    let age = time - v.start;
+    disk(v.x + age * v.vx, v.y + age * v.vy, 1.45 * (1 - age / 0.55), v.col);
+  }
+  c.font = Math.max(3, 12 / s) + "px r";
   for (let p of [...players].reverse())
     if (!p.dead) {
+      if (p !== me) {
+        c.fillStyle = p.hunt ? "#b31a49" : ink;
+        c.fillText((p.hunt ? "! " : "") + p.tag, p.x, p.y - 7);
+      } else if (cool - time > 5.2) disk(p.x, p.y, 8, "#fff673bb");
       pet(c, p.x, p.y, p === me ? 13 : 10, p.t.col, cos(p.a) * 0.2);
       if (p === me) {
         c.save();
@@ -635,8 +997,32 @@ function draw() {
       let a = x + ((p.x - O) * r) / O,
         b = y + ((p.y - O) * r) / O;
       if (p === me) disk(a, b, 6, "white");
-      disk(a, b, p === me ? 4 : 2, ink);
+      disk(a, b, p === me ? 4 : 3, p === me ? ink : p.t.col);
     }
+  let threat =
+    me.path.length &&
+    players.some(
+      (b) =>
+        !b.dead &&
+        b.t !== me.t &&
+        me.path.some(
+          (v, i) => i % 4 === 0 && (v.x - b.x) ** 2 + (v.y - b.y) ** 2 < 490,
+        ),
+    );
+  if (threat || alertUntil > time || magnet > time) {
+    c.font = "15px r";
+    c.textAlign = "center";
+    c.fillStyle = threat ? "#a51241" : ink;
+    c.fillText(
+      threat
+        ? "След в опасности!"
+        : alertUntil > time
+          ? feed
+          : "★ " + Math.ceil(magnet - time) + " с",
+      W / 2,
+      H * 0.28,
+    );
+  }
   if (!running || me.dead || notice > time) {
     c.font = "15px r";
     c.textAlign = "center";
@@ -648,7 +1034,7 @@ function draw() {
           ? "Веди пальцем или кликни"
           : "Захвачено!",
       W / 2,
-      H / 2 + Math.min(H * .32, 38 * s + 22),
+      H / 2 + Math.min(H * 0.32, 38 * s + 22),
     );
   }
   if (drag && drag.dx !== undefined) {
@@ -658,17 +1044,7 @@ function draw() {
 }
 function finish(title) {
   state = "end";
-  dialog(
-    title,
-    "Место #" +
-      me.rank +
-      " · Территория " +
-      me.t.score.toFixed(1) +
-      "% · Выбито " +
-      kills,
-    "Ещё раз",
-    start,
-  );
+  dialog(title, summary(title), "Ещё раз", start);
 }
 function pause() {
   let run = state === "run";
@@ -677,7 +1053,7 @@ function pause() {
   home.hidden = !run;
   dialog(
     run ? "Пауза" : "Как играть",
-    "Веди пальцем или мышью, поворачивай стрелками или WASD. Вернись на свой цвет, чтобы закрасить петлю. Перережь чужой след и береги свой. В 3 на 3 у вас общая земля, союзники безопасны. ⚡ или пробел — рывок. ❄ замедляет соперников на 5 секунд.",
+    "Веди пальцем или мышью, поворачивай стрелками или WASD. Вернись на свой цвет, чтобы закрасить петлю. Перережь чужой след и береги свой. В 3 на 3 у вас общая земля, союзники безопасны. ⚡ или пробел — рывок. ❄ замедляет соперников на 5 секунд. ★ расширяет захват на 8 секунд. Знак ! над ботом означает охоту. За захваты, победы и перехваты начисляется опыт.",
     run ? "Продолжить" : "Понятно",
     run ? resume : reset,
   );
@@ -714,12 +1090,12 @@ function tick(dt) {
   }
   if (dirty) {
     refresh();
+    if (team && teams.some((t) => !t.score)) {
+      finish(me.t.score ? "Победа!" : "База потеряна");
+      return;
+    }
     for (let p of players)
       if (!p.dead && !p.t.score) {
-        if (team) {
-          finish(p.t === me.t ? "База потеряна" : "Победа!");
-          return;
-        }
         down(p, null);
         if (state !== "run") return;
       }

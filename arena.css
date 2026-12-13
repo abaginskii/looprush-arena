@@ -135,3 +135,65 @@ article * {
     display: none;
   }
 }
+section {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 14px auto 0;
+}
+section button {
+  font-size: 14px;
+  padding: 8px 12px;
+  color: white;
+  background: #202980be;
+  box-shadow: none;
+  border: 1px solid #ffffff94;
+}
+#careerBtn {
+  color: #fff48e;
+}
+#desc {
+  white-space: pre-line;
+}
+#rank {
+  top: calc(3vmin + 90px);
+}
+@media (max-height: 760px) {
+  h1 {
+    font-size: min(11vh, 22vw);
+  }
+  #skin {
+    width: 15vh;
+  }
+  nav {
+    margin: 8px auto 12px;
+  }
+  footer {
+    margin-top: 16px;
+  }
+}
+@media (max-height: 570px) and (orientation: landscape) {
+  h1 {
+    grid-row: 1/5;
+    font-size: 15vh;
+  }
+  section button {
+    font-size: 11px;
+    padding: 5px 8px;
+  }
+  nav {
+    margin: 0 auto 6px;
+  }
+}
+#styleBtn {
+  font-size: 15px;
+  display: block;
+  margin: auto;
+}
+#styleBtn:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+#desc {
+  font-size: 16px;
+}
