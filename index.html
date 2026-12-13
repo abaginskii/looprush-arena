@@ -1,44 +1,246 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Loop Rush</title>
-<style>
-@font-face{font-family:logo;src:url(logo.woff2)}
-@font-face{font-family:r;src:url(en.woff2)}
-@font-face{font-family:r;src:url(ru.woff2);unicode-range:U+0400-04ff}
-*{box-sizing:border-box;touch-action:none;user-select:none}
-body{margin:0;color:#172447;font:18px r,sans-serif;overflow:hidden;background:#e6f4ff}
-canvas{position:absolute;inset:0}
-button,.box{background:white;border:3px solid #172447;border-radius:17px;box-shadow:0 5px #172447;padding:11px 16px;color:inherit;font:inherit}
-button{cursor:pointer;min-width:50px;transition:transform .12s}
-button:hover{transform:translateY(-2px)}
-button:active{transform:translateY(4px);box-shadow:0 1px}
-header,aside{position:absolute;top:3vmin;display:flex;gap:12px;align-items:flex-start}
-header{left:3vmin}aside{right:3vmin}
-svg{width:24px;height:24px;vertical-align:middle;fill:currentColor}
-aside button{padding:10px;font-size:21px}
-main,article{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;width:min(90vw,390px)}
-h1{font:clamp(74px,min(16vh,27vw),154px)/.79 logo;margin:0 0 .23em;transform:rotate(-6deg);color:white;-webkit-text-stroke:.105em #172447;paint-order:stroke fill;text-shadow:0 .065em #172447;letter-spacing:.015em}
-h1 span{display:block;color:#ffdc38}
-nav{display:flex;align-items:center;justify-content:center;gap:20px;margin:12px 0}
-nav button{border-radius:50%;font:900 29px/1 Arial;padding:8px}
-#skin{position:static;width:min(120px,15vh);height:min(120px,15vh)}
-#mode,.big{width:min(290px,84vw)}
-#mode{display:flex;justify-content:space-between;margin:auto}
-.big{background:#70ee78;font-size:30px;margin:17px auto 0;box-shadow:inset 0 -7px #36c36c,0 6px #172447;padding:15px}
-footer{margin-top:24px;font-size:15px}
-article.box{padding:24px;box-shadow:0 7px,0 0 0 100vmax #15254566}
-p{font:17px/1.45 system-ui}h2{margin:0}
-#dash{position:absolute;right:6vmin;bottom:7vmin;background:#ffdc38;border-radius:50%;width:74px;height:74px;font-size:24px}
-#stats{white-space:pre-line;font-size:16px}
-[hidden]{display:none!important}
-@media(max-width:550px){header,aside{top:18px;gap:7px}header .box{font-size:14px;padding:12px 9px}footer{font-size:13px}}
-@media(max-height:570px){main{display:grid;grid-template-columns:1fr 1fr;width:90vw;align-items:center}h1{grid-row:1/4;font-size:16vh}footer{display:none}nav{margin:3px}#mode,.big{width:220px;padding:9px}#skin{width:18vh;height:18vh}}
-</style>
-<canvas id="field"></canvas>
-<header><div class="box" id="stats"></div></header>
-<aside><button id="sound" aria-label="Звук"></button><button id="help" aria-label="Правила или пауза">?</button></aside>
-<main id="menu"><h1>LOOP<span>RUSH</span></h1>
-<nav><button id="prev" aria-label="Предыдущий цвет">‹</button><canvas id="skin" width="240" height="240"></canvas><button id="next" aria-label="Следующий цвет">›</button></nav>
-<button id="mode"></button><button class="big" id="play">▶ Играть</button>
-<footer>Замкни след и захвати территорию!</footer></main>
-<button id="dash" hidden aria-label="Рывок"></button>
-<article class="box" hidden id="panel"><h2 id="heading"></h2><p id="desc"></p><button class="big" id="ok"></button><br><br><button id="home">В меню</button></article>
-<script src="game.js"></script></html>
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,user-scalable=no"
+  /><title>Loop Rush</title>
+  <style>
+    @font-face {
+      font-family: logo;
+      src: url(logo.woff2);
+    }
+    @font-face {
+      font-family: r;
+      src: url(en.woff2);
+    }
+    @font-face {
+      font-family: r;
+      src: url(ru.woff2);
+      unicode-range: U+0400-04ff;
+    }
+    * {
+      box-sizing: border-box;
+      touch-action: none;
+      user-select: none;
+    }
+    body {
+      margin: 0;
+      color: #172447;
+      font:
+        18px r,
+        sans-serif;
+      overflow: hidden;
+      background: #e6f4ff;
+    }
+    canvas {
+      position: absolute;
+      inset: 0;
+    }
+    button,
+    .box {
+      background: white;
+      border: 3px solid #172447;
+      border-radius: 17px;
+      box-shadow: 0 5px #172447;
+      padding: 11px 16px;
+      color: inherit;
+      font: inherit;
+    }
+    button {
+      cursor: pointer;
+      min-width: 50px;
+      transition: transform 0.12s;
+    }
+    button:hover {
+      transform: translateY(-2px);
+    }
+    button:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px;
+    }
+    header,
+    aside {
+      position: absolute;
+      top: 3vmin;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    header {
+      left: 3vmin;
+    }
+    aside {
+      right: 3vmin;
+    }
+    svg {
+      width: 24px;
+      height: 24px;
+      vertical-align: middle;
+      fill: currentColor;
+    }
+    aside button {
+      padding: 10px;
+      font-size: 21px;
+    }
+    main,
+    article {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      width: min(90vw, 390px);
+    }
+    h1 {
+      font: clamp(74px, min(16vh, 27vw), 154px)/0.79 logo;
+      margin: 0 0 0.23em;
+      transform: rotate(-6deg);
+      color: white;
+      -webkit-text-stroke: 0.105em #172447;
+      paint-order: stroke fill;
+      text-shadow: 0 0.065em #172447;
+      letter-spacing: 0.015em;
+    }
+    h1 span {
+      display: block;
+      color: #ffdc38;
+    }
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      margin: 12px 0;
+    }
+    nav button {
+      border-radius: 50%;
+      font: 900 29px/1 Arial;
+      padding: 8px;
+    }
+    #skin {
+      position: static;
+      width: min(120px, 15vh);
+      height: min(120px, 15vh);
+    }
+    #mode,
+    .big {
+      width: min(290px, 84vw);
+    }
+    #mode {
+      display: flex;
+      justify-content: space-between;
+      margin: auto;
+    }
+    .big {
+      background: #70ee78;
+      font-size: 30px;
+      margin: 17px auto 0;
+      box-shadow:
+        inset 0 -7px #36c36c,
+        0 6px #172447;
+      padding: 15px;
+    }
+    footer {
+      margin-top: 24px;
+      font-size: 15px;
+    }
+    article.box {
+      padding: 24px;
+      box-shadow:
+        0 7px,
+        0 0 0 100vmax #15254566;
+    }
+    p {
+      font: 17px/1.45 system-ui;
+    }
+    h2 {
+      margin: 0;
+    }
+    #dash {
+      position: absolute;
+      right: 6vmin;
+      bottom: 7vmin;
+      background: #ffdc38;
+      border-radius: 50%;
+      width: 74px;
+      height: 74px;
+      font-size: 24px;
+    }
+    #stats {
+      white-space: pre-line;
+      font-size: 16px;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 550px) {
+      header,
+      aside {
+        top: 18px;
+        gap: 7px;
+      }
+      header .box {
+        font-size: 14px;
+        padding: 12px 9px;
+      }
+      footer {
+        font-size: 13px;
+      }
+    }
+    @media (max-height: 570px) {
+      main {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: 90vw;
+        align-items: center;
+      }
+      h1 {
+        grid-row: 1/4;
+        font-size: 16vh;
+      }
+      footer {
+        display: none;
+      }
+      nav {
+        margin: 3px;
+      }
+      #mode,
+      .big {
+        width: 220px;
+        padding: 9px;
+      }
+      #skin {
+        width: 18vh;
+        height: 18vh;
+      }
+    }</style
+  ><link rel="stylesheet" href="arena.css" />
+  <canvas id="field"></canvas>
+  <header><div class="box" id="stats"></div></header>
+  <aside>
+    <button id="sound" aria-label="Звук"></button
+    ><button id="help" aria-label="Правила или пауза">?</button>
+  </aside>
+  <main id="menu">
+    <h1>LOOP<span>RUSH</span></h1>
+    <nav>
+      <button id="prev" aria-label="Предыдущий цвет">‹</button
+      ><canvas id="skin" width="240" height="240"></canvas
+      ><button id="next" aria-label="Следующий цвет">›</button>
+    </nav>
+    <div id="modes"></div>
+    <button class="big" id="play">▶ Играть</button>
+    <footer id="tip"></footer>
+  </main>
+  <button id="dash" hidden aria-label="Рывок"></button>
+  <article class="box" hidden id="panel">
+    <h2 id="heading"></h2>
+    <p id="desc"></p>
+    <button class="big" id="ok"></button><br /><br /><button id="home">
+      В меню
+    </button>
+  </article>
+  <div id="rank"></div>
+  <script src="contour.js"></script>
+  <script src="game.js"></script>
+</html>

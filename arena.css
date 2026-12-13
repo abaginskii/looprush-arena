@@ -1,0 +1,137 @@
+body {
+  background: #3861ec;
+  color: #162456;
+}
+button,
+.box {
+  border-color: #182c82;
+  box-shadow:
+    0 4px #182c82,
+    inset 0 -4px #dceaff;
+  border-radius: 22px;
+}
+main {
+  width: min(94vw, 480px);
+}
+h1 {
+  font-size: min(14vh, 24vw, 136px);
+  -webkit-text-stroke-color: #162779;
+  text-shadow:
+    0 0.06em #182875,
+    0 0.11em #10126855;
+}
+h1 span {
+  color: #ffeb52;
+}
+nav {
+  margin: 2vh 0 3vh;
+  gap: 32px;
+}
+#skin {
+  width: min(21vh, 40vw, 175px);
+  height: auto;
+  filter: drop-shadow(0 10px 0 #202b8033);
+  animation: bob 3s ease-in-out infinite;
+}
+@keyframes bob {
+  50% {
+    transform: translateY(-7px) rotate(4deg);
+  }
+}
+#modes {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+#modes button {
+  font-size: clamp(12px, 3.55vw, 17px);
+  padding: 11px 3px;
+  width: 30%;
+  border-radius: 16px;
+}
+#modes button.active {
+  background: #25318c;
+  color: white;
+  border-color: white;
+  box-shadow: 0 4px #182c82;
+}
+.big {
+  background: linear-gradient(#fff67a, #ffcb24);
+  box-shadow:
+    inset 0 -7px #ff9a22,
+    inset 0 4px #fffba1,
+    0 6px #182c82;
+  color: #6b3104;
+  margin-top: 22px;
+}
+footer {
+  color: white;
+  text-shadow: 0 2px 3px #162779;
+  margin-top: 21px;
+}
+#rank {
+  position: absolute;
+  top: calc(3vmin + 73px);
+  right: 3vmin;
+  text-align: right;
+  font-size: 13px;
+  pointer-events: none;
+}
+#rank div {
+  margin-bottom: 5px;
+  border: 2px solid white;
+  padding: 4px 9px;
+  border-radius: 14px;
+  box-shadow: 0 2px 5px #14234530;
+}
+article.box {
+  z-index: 3;
+  max-height: 94dvh;
+  overflow: auto;
+  touch-action: pan-y;
+}
+article * {
+  touch-action: pan-y;
+}
+#stats {
+  font-size: 14px;
+}
+@media (max-height: 700px) {
+  h1 {
+    font-size: 12vh;
+  }
+  #skin {
+    width: 16vh;
+  }
+  nav {
+    margin: 8px 0 12px;
+  }
+}
+@media (max-height: 570px) and (orientation: landscape) {
+  main {
+    width: 92vw;
+  }
+  h1 {
+    font-size: 16vh;
+  }
+  #skin {
+    width: 18vh;
+  }
+  #modes button {
+    font-size: 12px;
+  }
+  .big {
+    margin: 14px auto;
+  }
+  nav {
+    margin: 0 0 7px;
+  }
+}
+@media (max-height: 570px) and (orientation: portrait) {
+  main {
+    display: block;
+  }
+  footer {
+    display: none;
+  }
+}
