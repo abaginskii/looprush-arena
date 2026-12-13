@@ -55,6 +55,8 @@ require(process.cwd() + "/contour.js");
 eval(
   fs.readFileSync("tide.js", "utf8") +
     ";" +
+    fs.readFileSync("heroes.js", "utf8") +
+    ";" +
     fs.readFileSync("game.js", "utf8") +
     `
 assert.equal(profile.xp,164)
@@ -110,5 +112,82 @@ for(let i of [3,0,1,2,4,5]){
  reset()
 }
 assert.equal(Object.keys(profile.records).length,6);assert(profile.matches.length<=10)
+delete localStorage.loopHeroes
+fleet=readCrew()
+const oldCareer=localStorage.loopCareer
+assert.equal(fleet.keys,6)
+openLoot();openPrize();openPrize()
+assert(prize.id>0)
+const first=prize.id
+assert.equal(readCrew().keys,3)
+showTreasure(openingAt+1)
+assert(revealed)
+openCrew(first)
+assert(upgrade(first))
+assert(!upgrade(first))
+chooseHero(first)
+assert.equal(readCrew().active,first)
+assert.equal(localStorage.loopCareer,oldCareer)
+const rng=Math.random
+Math.random=()=>.99
+assert.equal(crackChest().id,-1)
+assert.equal(crackChest(),null)
+const found=new Set([0,first])
+awardKeys(3)
+assert.equal(crackChest().id,-1)
+for(let i=0;i<4;i++){
+ awardKeys(3)
+ const {id}=crackChest()
+ assert(id>0&&!found.has(id));found.add(id)
+ if(i<3){awardKeys(6);assert.equal(crackChest().id,-1);assert.equal(crackChest().id,-1)}
+}
+assert.equal(found.size,6)
+awardKeys(3)
+const extra=crackChest()
+assert(extra.id===-1&&extra.points>=18&&extra.coins>=60)
+while(upgrade(first)){}
+assert.equal(readCrew().levels[first],5)
+assert.equal(duration(first,5),crew[first].seconds+2)
+Math.random=rng
+modeIndex=0;start()
+assert(me.level===5&&me.hero===first)
+reach(chests[0]);const keyBalance=fleet.keys
+time+=25;reach(chests[0]);assert.equal(fleet.keys,keyBalance)
+finish("Победа!")
+assert.equal(fleet.keys,keyBalance+2)
+assert.equal(fleet.cups[first],8)
+reset()
+console.log("starter boxes, guarantees, upgrades, duplicates, keys, trophies and save OK")
+delete localStorage.loopHeroes
+const trialCareer=localStorage.loopCareer
+trial(5);steer(1,0)
+assert(team&&me.hero===5&&me.charge===100)
+reach(chests[0]);reach(gems[0]);down(marked,me);finish('Победа!')
+assert.equal(localStorage.loopHeroes,undefined)
+assert.equal(localStorage.loopCareer,trialCareer)
+reset()
+assert.equal(modeIndex,0)
+modeIndex=2;start();steer(1,0)
+function fire(id){
+ me.hero=id;me.charge=100;me.superEnd=0
+ onkeydown({code:"KeyR"})
+ assert.equal(me.charge,0)
+ assert.equal(me.superEnd,time+crew[id].seconds)
+}
+fire(0);down(me,me);assert(!me.dead)
+fire(1);const pos=me.x;move(me,.01);assert(me.x>pos+.48)
+const enemy=players[3]
+enemy.x=me.x+4;enemy.y=me.y
+fire(2);assert(enemy.frost===me&&!players[1].frost)
+fire(3);me.x=O;me.y=O;move(me,.01);assert.equal(me.path.at(-1).w,7.2)
+fire(4);assert.equal(pickupRadius(me),35)
+enemy.superEnd=time+5;fire(5)
+assert.equal(enemy.blocked,0) // beyond 72 m
+enemy.x=me.x+4;fire(5)
+assert(enemy.superEnd===time&&enemy.blocked>time&&!players[1].blocked)
+players[1].charge=100;players[1].path=Array(28).fill({x:1,y:2})
+heroStep(players[1],.01);assert(players[1].superEnd>time)
+console.log("trial isolation, six hero powers, friendly fire and bot use OK")
+
 `,
 );

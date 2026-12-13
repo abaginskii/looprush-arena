@@ -16,6 +16,7 @@
       crossorigin
     />
     <link rel="stylesheet" href="arena.css" />
+    <link rel="stylesheet" href="heroes.css" />
   </head>
   <body>
     <svg width="0" height="0" style="position: absolute" aria-hidden="true">
@@ -139,9 +140,56 @@
             d="M32 53Q10 30 32 5Q54 30 32 53Z"
           />
         </symbol>
+        <symbol id="vaultIcon" viewBox="0 0 88 72">
+          <g
+            stroke="#351567"
+            stroke-width="4"
+            stroke-linejoin="round"
+            transform="rotate(-6 44 36)"
+          >
+            <rect x="8" y="9" width="72" height="55" rx="13" fill="#853cf3" />
+            <path d="M9 33V24Q9 9 23 9H65Q79 9 79 25V33" fill="#cb79ff" />
+            <path
+              d="M16 11Q18 7 28 8V64H17ZM60 8Q69 7 72 11V61L60 64Z"
+              fill="url(#gold)"
+              stroke-width="2.5"
+            />
+            <rect
+              x="5"
+              y="28"
+              width="78"
+              height="10"
+              rx="4"
+              fill="url(#gold)"
+              stroke-width="3"
+            />
+            <rect
+              x="31"
+              y="21"
+              width="26"
+              height="28"
+              rx="6"
+              fill="#ffdf30"
+              stroke-width="3"
+            />
+            <path
+              d="M44 26L52 34L44 43L36 34Z"
+              fill="#47edff"
+              stroke-width="2.5"
+            />
+            <path
+              d="M11 23Q11 12 23 12H51"
+              fill="none"
+              stroke="#fff9bc"
+              stroke-width="3"
+              stroke-linecap="round"
+            />
+          </g>
+        </symbol>
       </defs>
     </svg>
     <canvas id="sky"></canvas>
+    <div id="vaultSky" hidden></div>
     <canvas id="world"></canvas>
     <canvas id="field"></canvas>
     <header>
@@ -191,12 +239,43 @@
           id="skin"
           role="button"
           tabindex="0"
-          aria-label="Покрутить кота"
+          aria-label="Покрутить героя"
         ></div>
         <button id="next" aria-label="Следующий цвет">
           <svg><use href="#arrow" /></svg>
         </button>
       </nav>
+      <button id="crewBtn" class="feature">
+        <svg viewBox="0 0 84 70" aria-hidden="true">
+          <g stroke="#281464" stroke-width="4" stroke-linejoin="round">
+            <rect
+              x="34"
+              y="12"
+              width="43"
+              height="52"
+              rx="9"
+              fill="#ff6ca6"
+              transform="rotate(13 55 38)"
+            />
+            <g transform="rotate(-10 32 35)">
+              <rect x="8" y="6" width="48" height="57" rx="10" fill="#ffdf4a" />
+              <path
+                d="M17 29V17L27 23Q32 21 37 23L47 17V40Q46 48 32 48Q17 48 17 40Z"
+                fill="#fff"
+              />
+              <path d="M26 32V36M38 32V36" stroke-linecap="round" />
+            </g>
+          </g>
+          <use href="#star" x="42" y="31" width="40" height="40" />
+        </svg>
+        Герои<small id="crewName"></small>
+      </button>
+      <button id="lootBtn" class="feature">
+        <svg viewBox="0 0 88 72" aria-hidden="true">
+          <use href="#vaultIcon" />
+        </svg>
+        Сундуки<strong id="lootCount"></strong>
+      </button>
       <div id="palette"></div>
       <div id="dock">
         <button id="modes" aria-label="Выбор режима"></button>
@@ -224,7 +303,8 @@
     <button id="dash" hidden aria-label="Рывок"></button>
     <div id="rank"></div>
     <div id="skills" hidden>
-      <button id="powerUI" aria-label="Способность"></button
+      <button id="superUI" aria-label="Суперсила"></button
+      ><button id="powerUI" aria-label="Способность"></button
       ><button id="faceUI" aria-label="Эмоция">☺</button
       ><button id="gateUI" hidden>Портал</button>
     </div>
@@ -240,6 +320,31 @@
     <script src="three.js"></script>
     <script src="tide.js"></script>
     <script src="island.js"></script>
+    <div
+      id="club"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-label="Герои и сундуки"
+    >
+      <button id="clubClose" aria-label="В меню">×</button>
+      <section id="roster" hidden>
+        <div class="clubTop">
+          <h2>Герои <span id="ownedCount"></span></h2>
+          <div id="funds"></div>
+        </div>
+        <div class="lineup">
+          <div id="cards"></div>
+          <div id="bio"></div>
+        </div>
+      </section>
+      <section id="treasure" hidden>
+        <div id="vaultTop"></div>
+        <button id="touchVault" aria-label="Открыть сундук"></button>
+        <div id="vaultBottom" aria-live="polite"></div>
+      </section>
+    </div>
+    <script src="heroes.js"></script>
     <script src="game.js"></script>
   </body>
 </html>

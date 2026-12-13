@@ -312,42 +312,140 @@ function createIsland(canvas) {
       star(h, 0, 0.27, 0.68, 0.18);
     }
   }
-  function kitty(parent, col, style, detail) {
+  function kitty(parent, col, style, detail, kind = 0) {
     let g = group(parent),
       body = group(g),
       ink = navy;
     const seg = detail ? 42 : 16;
     let head = box(body, col, 0, 1.27, 0, 2.42, 2.08, 1.89, 0.81);
+    if (kind === 4) {
+      box(body, navy, 0, 1.42, 0.85, 1.89, 0.78, 0.26, 0.13);
+      box(body, "#57ffe7", 0, 0.89, 0.97, 0.45, 0.105, 0.1, 0.047);
+      ink = "#20f6ff";
+    }
     for (let s of [-1, 1]) {
-      let ear = group(body, s * 0.855, 2.06, 0);
-      ear.rotation.z = -s * 0.18;
-      let shell = shape(
-        ear,
-        col,
-        [
-          [-0.37, -0.21],
-          [-0.32, 0.16],
-          [-0.07, 0.58],
-          [0.045, 0.59],
-          [0.31, 0.16],
-          [0.36, -0.21],
-        ],
-        0.32,
-        0.117,
-      );
-      shell.position.z = -0.18;
-      let core = shape(
-        ear,
-        "#ff8098",
-        [
-          [-0.22, -0.045],
-          [0, 0.418],
-          [0.22, -0.045],
-        ],
-        0.064,
-        0.045,
-      );
-      core.position.z = 0.228;
+      if (kind === 2) {
+        ball(body, navy, s * 0.89, 2.1, 0, 0.49, 0.5, 0.32);
+        ball(body, peach, s * 0.94, 2.14, 0.28, 0.266, 0.276, 0.071);
+        ball(body, navy, s * 0.49, 1.43, 0.88, 0.392, 0.43, 0.105).rotation.z =
+          s * 0.48;
+        ink = white;
+      } else if (kind === 3) {
+        for (let j = -1; j <= 1; j++) {
+          ball(
+            body,
+            "#f62885",
+            s * 1.27,
+            1.35 + j * 0.42,
+            -0.01,
+            0.26,
+            0.5,
+            0.19,
+          ).rotation.z = -s * (Math.PI / 2 - j * 0.76);
+          ball(
+            body,
+            "#ff87ad",
+            s * (j ? 1.52 : 1.75),
+            1.35 + j * 0.74,
+            -0.01,
+            0.19,
+          );
+        }
+      } else if (kind === 4) {
+        ball(body, navy, s * 1.17, 1.4, 0, 0.29, 0.45, 0.4);
+        ball(body, "#52ebff", s * 1.3, 1.4, 0, 0.22, 0.33, 0.31);
+        line(
+          body,
+          navy,
+          [
+            [s * 0.84, 2, 0],
+            [s * 1, 2.37, 0],
+            [s * 1.29, 2.65, 0],
+          ],
+          0.055,
+        );
+        ball(body, peach, s * 1.29, 2.65, 0, 0.16);
+      } else {
+        let ear = group(body, s * 0.855, 2.06, 0);
+        ear.rotation.z = -s * 0.18;
+        let shell = shape(
+          ear,
+          col,
+          [
+            [-0.37, -0.21],
+            [-0.32, 0.16],
+            [-0.07, 0.58],
+            [0.045, 0.59],
+            [0.31, 0.16],
+            [0.36, -0.21],
+          ],
+          0.32,
+          0.117,
+        );
+        shell.position.z = -0.18;
+        let core = shape(
+          ear,
+          "#ff8098",
+          [
+            [-0.22, -0.045],
+            [0, 0.418],
+            [0.22, -0.045],
+          ],
+          0.064,
+          0.045,
+        );
+        core.position.z = 0.228;
+        if (kind === 1) {
+          ear.scale.set(1.05, 1.46, 1);
+          ear.rotation.z = -s * 0.39;
+          shell.material = mat("#692544");
+          core.material = mat(white);
+          ball(
+            body,
+            white,
+            s * 0.69,
+            0.93,
+            0.825,
+            0.44,
+            0.255,
+            0.119,
+          ).rotation.z = s * 0.42;
+          ball(
+            body,
+            "#924735",
+            s * 0.47,
+            1.8,
+            0.907,
+            0.2,
+            0.06,
+            0.05,
+          ).rotation.z = -s * 0.24;
+        }
+        if (kind === 5) {
+          ear.scale.set(1.08, 1.38, 1);
+          shell.material = mat("#321459");
+          const wing = shape(
+            body,
+            "#442578",
+            [
+              [0, 0],
+              [0.44, 0.55],
+              [1.03, 0.64],
+              [0.83, 0.24],
+              [0.89, -0.11],
+              [0.53, -0.09],
+              [0.35, -0.42],
+              [0, -0.27],
+            ],
+            0.19,
+            0.06,
+          );
+          wing.position.set(s * 0.99, 1.13, -0.31);
+          wing.scale.x = s;
+          cyl(body, white, s * 0.24, 0.921, 1.025, 0.082, 0.23, 0.004, 12);
+        }
+      }
+
       ball(
         body,
         "#ff7389",
@@ -373,36 +471,40 @@ function createIsland(canvas) {
             0.02,
           );
     }
-    ball(body, white, 0, 0.84, 0.838, 0.683, 0.445, 0.151, seg);
-    ball(body, "#442047", 0, 0.936, 1.001, 0.156, 0.159, 0.033, seg);
-    ball(body, "#ff647f", 0, 0.875, 1.037, 0.087, 0.063, 0.023);
-    for (let s of [-1, 1]) {
-      ball(body, white, s * 0.14, 1.12, 0.98, 0.195, 0.133, 0.066);
+    if (kind !== 4) {
+      ball(body, white, 0, 0.84, 0.838, 0.683, 0.445, 0.151, seg);
+      ball(body, "#442047", 0, 0.936, 1.001, 0.156, 0.159, 0.033, seg);
+      ball(body, "#ff647f", 0, 0.875, 1.037, 0.087, 0.063, 0.023);
+      for (let s of [-1, 1]) {
+        ball(body, white, s * 0.14, 1.12, 0.98, 0.195, 0.133, 0.066);
+        line(
+          body,
+          "#492139",
+          [
+            [0, 1.112, 1.067],
+            [s * 0.105, 1.027, 1.066],
+            [s * 0.211, 1.07, 1.048],
+          ],
+          0.023,
+        );
+      }
+      ball(body, "#44213b", 0, 1.156, 1.068, 0.086, 0.055, 0.047);
+    }
+    if (kind === 0 || kind === 1) {
       line(
         body,
-        "#492139",
+        col,
         [
-          [0, 1.112, 1.067],
-          [s * 0.105, 1.027, 1.066],
-          [s * 0.211, 1.07, 1.048],
+          [-0.4, 0.48, -0.4],
+          [-1.33, 0.58, -0.64],
+          [-1.63, 1.12, -0.49],
+          [-1.53, 1.39, -0.31],
         ],
-        0.023,
+        kind === 1 ? 0.37 : 0.16,
       );
+      ball(body, white, -1.53, 1.39, -0.31, kind === 1 ? 0.37 : 0.168);
     }
-    ball(body, "#44213b", 0, 1.156, 1.068, 0.086, 0.055, 0.047);
-    line(
-      body,
-      col,
-      [
-        [-0.4, 0.48, -0.4],
-        [-1.33, 0.58, -0.64],
-        [-1.63, 1.12, -0.49],
-        [-1.53, 1.39, -0.31],
-      ],
-      0.16,
-    );
-    ball(body, white, -1.53, 1.39, -0.31, 0.168);
-    hat(body, style);
+    if (style >= 0) hat(body, style);
     if (detail)
       for (let k = -1; k <= 1; k++)
         ball(
@@ -418,8 +520,27 @@ function createIsland(canvas) {
     if (!detail) bake(body);
     let eyes = group(g, 0, 1.43, 0);
     for (let s of [-1, 1]) {
-      ball(eyes, ink, s * 0.488, 0, 0.934, 0.145, 0.218, 0.088, seg);
-      ball(eyes, "#fff", s * 0.488 - 0.046, 0.075, 1.018, 0.046, 0.054, 0.018);
+      ball(
+        eyes,
+        ink,
+        s * 0.488,
+        0,
+        kind === 4 || kind === 2 ? 1.011 : 0.934,
+        0.145,
+        0.218,
+        0.088,
+        seg,
+      );
+      ball(
+        eyes,
+        kind === 2 ? navy : "#fff",
+        s * 0.488 - 0.046,
+        0.075,
+        kind === 4 || kind === 2 ? 1.094 : 1.018,
+        0.046,
+        0.054,
+        0.018,
+      );
       if (detail) ball(eyes, "#e2f6ff", s * 0.488 + 0.043, -0.081, 1.01, 0.023);
     }
     bake(eyes);
@@ -567,14 +688,132 @@ function createIsland(canvas) {
     camera.updateMatrixWorld();
   }
   let previous = 0;
-  function lobby(now, color, style) {
+  // Render portraits from the same models as the arena. Cache the small cutouts.
+  const portraits = [];
+  function portrait(id) {
+    if (portraits[id]) return portraits[id];
+    let room = scene(),
+      model = kitty(room, crew[id].color, -1, true, id);
+    model.rotation.y = 0.22;
+    let size = Math.min(W, H) / (id === 5 ? 4.38 : 3.85);
+    orth(W / size, H / size, 0.17, 0, 1.48, 0);
+    renderer.render(room, camera);
+    const cv = document.createElement("canvas"),
+      edge = Math.min(canvas.width, canvas.height);
+    cv.width = cv.height = 216;
+    cv.getContext("2d").drawImage(
+      canvas,
+      (canvas.width - edge) / 2,
+      (canvas.height - edge) / 2,
+      edge,
+      edge,
+      0,
+      0,
+      216,
+      216,
+    );
+    disposeBaked(model);
+    return (portraits[id] = cv.toDataURL());
+  }
+  let treasureRoom, trunk, hinge, lootHero, sparkles, coins;
+  function buildChest() {
+    treasureRoom = scene();
+    trunk = group(treasureRoom);
+    hinge = group(trunk, 0, 0.08, -0.9);
+    const lid = group(hinge, 0, 0, 0.9);
+    box(trunk, "#7031db", 0, -0.49, 0, 3.23, 1.28, 2.01, 0.26);
+    box(trunk, "#461aac", 0, -0.98, 0, 3.29, 0.35, 2.07, 0.15);
+    box(trunk, gold, 0, 0.053, 0, 3.39, 0.24, 2.17, 0.094);
+    box(trunk, mat("#fff77e", true), 0, 0.167, 0, 3.12, 0.06, 1.88, 0.03);
+    box(lid, "#a55bff", 0, 0.555, 0, 3.27, 1.05, 2.04, 0.36);
+    box(lid, "#ffbe28", 0, 0.14, 0, 3.41, 0.2, 2.19, 0.08);
+    for (let s of [-1, 1]) {
+      box(trunk, gold, 1.18 * s, -0.49, 0, 0.35, 1.36, 2.09, 0.12);
+      box(lid, "#ffd53b", 1.18 * s, 0.585, 0, 0.35, 1.15, 2.13, 0.185);
+      for (let y of [-0.77, -0.36])
+        ball(trunk, "#fff087", 1.18 * s, y, 1.02, 0.089);
+      ball(lid, "#fff185", 1.18 * s, 0.54, 1.061, 0.089);
+      box(trunk, gold, 1.68 * s, -0.46, 0, 0.22, 0.45, 0.94, 0.11);
+    }
+    box(lid, "#ff9918", 0, 0, 1.08, 1.03, 1.03, 0.29, 0.14);
+    box(lid, "#ffe354", 0, 0.028, 1.155, 0.95, 0.93, 0.24, 0.1);
+    box(lid, "#292080", 0, 0.022, 1.282, 0.54, 0.54, 0.09, 0.04).rotation.z =
+      0.785;
+    box(lid, "#19e5ff", 0, 0.04, 1.33, 0.422, 0.422, 0.18, 0.082).rotation.z =
+      0.785;
+    ball(lid, white, -0.066, 0.15, 1.424, 0.063, 0.034, 0.02);
+    sparkles = Array.from({ length: 16 }, (_, i) =>
+      star(
+        treasureRoom,
+        0,
+        0,
+        0,
+        0.09 + (i % 3) * 0.045,
+        i % 2 ? "#ffe333" : white,
+      ),
+    );
+    coins = group(treasureRoom);
+    for (let j = -1; j <= 1; j++) {
+      const coin = group(coins, j * 1.02, j ? -0.22 : 0.25, j ? 0 : 0.75);
+      coin.rotation.z = j * -0.36;
+      coin.rotation.y = j * 0.35;
+      cyl(coin, gold, 0, 0, 0, 0.79, 0.24).rotation.x = Math.PI / 2;
+      ring(coin, "#ffea79", 0, 0, 0.118, 0.678, 0.076).rotation.x = 0;
+      star(coin, 0, 0, 0.13, 0.5, "#fff279");
+    }
+  }
+  function vault(now, elapsed, id) {
+    if (!treasureRoom) buildChest();
+    const scale = Math.min(H * 0.133, W * 0.185);
+    orth(W / scale, H / scale, 0.248, 0, 0, 0, (-H * 0.079) / scale);
+    const clamp = (n) => Math.min(1, Math.max(0, n)),
+      opening = clamp((elapsed - 0.24) / 0.36),
+      reveal = clamp((elapsed - 0.51) / 0.49);
+    if (lootHero && lootHero.userData.id !== id) {
+      disposeBaked(lootHero);
+      lootHero = null;
+    }
+    if (id >= 0 && !lootHero) {
+      lootHero = kitty(treasureRoom, crew[id].color, -1, true, id);
+      lootHero.userData.id = id;
+    }
+    hinge.rotation.x = -(1 - (1 - opening) ** 3) * 1.95;
+    trunk.rotation.y = 0.27 + 0.14 * sin(now * 1.8);
+    trunk.rotation.z =
+      elapsed >= 0 && elapsed < 0.32
+        ? 0.074 * sin(elapsed * 57)
+        : 0.035 * sin(now * 2);
+    trunk.position.y = 0.095 * sin(now * 2.7) - reveal * 1.58;
+    trunk.scale.setScalar(1 - 0.99 * reveal);
+    trunk.visible = reveal < 1;
+    const prize = lootHero || coins;
+    coins.visible = !lootHero && reveal > 0;
+    prize.visible = reveal > 0;
+    prize.scale.setScalar(
+      Math.max(0.001, 1 - (1 - reveal) ** 3 + sin(reveal * Math.PI) * 0.21),
+    );
+    prize.position.y =
+      0.11 * sin(now * 3) - (lootHero ? 1.44 : 0) - (1 - reveal) * 1.1;
+    prize.rotation.y = 0.14 + 0.26 * sin(now * 2) + 6.28 * (1 - reveal) ** 3;
+    sparkles.forEach((v, i) => {
+      const a = i * 2.4 + now * 0.36,
+        r = 2.27 + 0.35 * sin(i * 7 + now) - opening * (1 - reveal) * 1.65;
+      v.position.set(r * cos(a), r * 0.69 * sin(a), 0.34);
+      v.rotation.z = a + now;
+      v.scale.setScalar(
+        0.58 + 0.42 * sin(i + now * 3) + 0.7 * sin(reveal * Math.PI),
+      );
+    });
+    renderer.render(treasureRoom, camera);
+  }
+  function lobby(now, color, style, kind) {
     ambiance();
     let dt = Math.min(0.05, Math.max(0, now - previous));
     previous = now;
-    if (shown !== color + style) {
+    if (shown !== color + style + kind) {
       if (mascot) disposeBaked(mascot);
-      mascot = kitty(bobber, color, style, true);
-      shown = color + style;
+      mascot = kitty(bobber, color, style, true, kind);
+      shown = color + style + kind;
       hop = now;
       turn = 0.44;
     }
@@ -1013,7 +1252,7 @@ function createIsland(canvas) {
     angle = wide ? 1.39 : 1.006;
     units = players.map((p, i) => {
       let g = group(arena);
-      g.kitty = kitty(g, p.t.col, i ? 1 : wear, false);
+      g.kitty = kitty(g, p.t.col, i ? -1 : wear, false, p.hero);
       g.kitty.scale.setScalar(i ? 3.29 : 4.15);
       g.shadow = shadow(g, 0, 0.12, 0, 7.6, 6.1);
       g.arrow = group(g);
@@ -1118,7 +1357,10 @@ function createIsland(canvas) {
       unit.arrow.rotation.y = -p.a - Math.PI / 2;
       unit.arrow.visible = p === me;
       unit.aura.visible =
-        p.shield || p.sprint > time || (p === me && cool - time > 5.2);
+        p.shield ||
+        p.superEnd > time ||
+        p.sprint > time ||
+        (p === me && cool - time > 5.2);
       unit.aura.scale.setScalar(0.97 + 0.05 * sin(6 * t));
       k.position.y = groundY + 0.24 + 0.28 * sin(6 * t + j);
       k.rotation.order = "ZXY";
@@ -1183,6 +1425,8 @@ function createIsland(canvas) {
   return {
     resize,
     lobby,
+    portrait,
+    vault,
     game,
     bounce,
     rotate,

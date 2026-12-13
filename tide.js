@@ -79,6 +79,13 @@ function info(label, copy, back = reset) {
 }
 function release(page = 0, back = reset) {
   info("Лунная бухта", page ? "20 улучшений" : "15 новинок", back);
+  addAction("Герои и сундуки", () =>
+    info(
+      "Герои и сундуки",
+      "Открой два бесплатных сундука в меню. В первом точно есть новый герой. Дальше шанс 30%. После двух сундуков без героя следующий гарантирует нового, пока не соберёшь всех.\n\nУ каждого закрытого редкого героя 4 билета в розыгрыше, у эпического 2, у легендарного 1. Дубликатов нет.\n\nВыбери героя или испытай его в пробном матче без наград. В бою замыкай петли и нажимай R или кнопку рядом с рывком. Каждые 20 кубков повышают ранг героя.",
+      () => release(page, back),
+    ),
+  );
   addAction(page ? "Показать 15 новинок" : "Показать 20 улучшений", () =>
     release(1 - page, back),
   );
@@ -402,7 +409,7 @@ function collectExtras(p) {
     for (let drop of shower) {
       if (
         drop.back > time ||
-        hypot(drop.x - p.x, drop.y - p.y) > (p === me && pull > time ? 22 : 5)
+        hypot(drop.x - p.x, drop.y - p.y) > pickupRadius(p)
       )
         continue;
       drop.back = Infinity;
@@ -648,7 +655,13 @@ function drawExtras(s) {
   }
   if (pulse && time - pulse.start < 0.55)
     ellipse(pulse, (time - pulse.start) * 80, "#3acfff", "#d9ffff40");
-  if (pull > time && !me.dead) ellipse(me, 22, "#ff458b", "#ee42751a");
+  if (pickupRadius(me) > 5 && !me.dead)
+    ellipse(me, pickupRadius(me), "#ff458b", "#ee42751a");
+  for (const p of players)
+    if (!p.dead && p.superEnd > time) {
+      const radius = p.hero === 2 ? 68 : p.hero === 5 ? 72 : 8;
+      ellipse(p, radius, crew[p.hero].color, crew[p.hero].color + "21");
+    }
   if (!view) {
     for (let v of portals) ellipse(v, 9, "#7520ed", "#a058ff77");
     c.font = "20px sans-serif";

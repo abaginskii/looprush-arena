@@ -172,16 +172,44 @@ function splash() {
   }
 }
 function preview(now) {
+  if (state === "roster") return;
+  if (state === "loot") {
+    showTreasure(now);
+    return;
+  }
   if (view) {
-    view.lobby(now, colors[choice], state === "fitting" ? shopPreview : wear);
+    view.lobby(
+      now,
+      colors[choice],
+      state === "fitting" ? shopPreview : wear,
+      fleet.active,
+    );
     return;
   }
   c.clearRect(0, 0, W, H);
   let s = Math.min(W * 0.4, H * 0.27);
   disk(W / 2, H * 0.57, s * 0.53, "#ff553d");
-  pet(c, W / 2, H * 0.48, s, colors[choice], 0.055 * sin(now * 2));
+  pet(
+    c,
+    W / 2,
+    H * 0.48,
+    s,
+    colors[choice],
+    0.055 * sin(now * 2),
+    fleet.active,
+  );
 }
-function pet(g, x, y, s, col, a = 0) {
+function pet(g, x, y, s, col, a = 0, hero = 0) {
+  if (hero) {
+    disk(x, y, s * 0.52, col);
+    g.save();
+    g.font = s * 0.83 + "px sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(crew[hero].face, x, y);
+    g.restore();
+    return;
+  }
   g.save();
   g.translate(x, y);
   g.rotate(a);
@@ -591,6 +619,7 @@ function cycle(n) {
   tone(n === 1 ? 560 : 460);
 }
 function select(n = 0) {
+  crewBadge();
   choice = (choice + n + 7) % 7;
   localStorage.loopColor = choice;
   progress();
@@ -689,7 +718,7 @@ function freeSpot() {
 }
 function collect(p, n) {
   p.coins += n;
-  if (p === me) {
+  if (p === me && !trialMode) {
     profile.wallet += n;
     localStorage.loopCareer = JSON.stringify(profile);
   }
@@ -713,8 +742,7 @@ function interact(p) {
     for (let jewel of gems) {
       if (
         time < jewel.back ||
-        hypot(jewel.x - p.x, jewel.y - p.y) >
-          (p === me && pull > time ? 22 : 4.95)
+        hypot(jewel.x - p.x, jewel.y - p.y) > pickupRadius(p)
       )
         continue;
       collect(p, 1);
@@ -733,11 +761,16 @@ function interact(p) {
     if (chest.back > time || hypot(chest.x - p.x, chest.y - p.y) > 6.7)
       continue;
     chest.back = time + 24;
+    const key = !trialMode && !chest.claimed;
+    if (key) {
+      chest.claimed = true;
+      awardKeys(1);
+    }
     p.shield = true;
     if (!hunt) collect(p, 2);
     tone(1240);
     burst(me, "#ffeb40", 24);
-    flash(hunt ? "Щит получен" : "Щит и +2 ◆");
+    flash((hunt ? "Щит" : "Щит и +2 ◆") + (key ? " · +1 ключ" : ""));
   }
 }
 function updateRanking() {
@@ -811,6 +844,7 @@ function stamp(arr, x, y, r, v) {
         arr[j * N + i] = v;
 }
 function start() {
+  fleet = readCrew();
   state = "run";
   layoutGame(true);
   hunt = modeIndex === 3;
@@ -879,6 +913,7 @@ function start() {
     zen ? 1 : i % 2,
   ]);
   preparePlayers();
+  initCrew();
   scatter();
   refresh();
   tone(520);
@@ -953,6 +988,7 @@ function claim(p) {
       p.t.changed = true;
     }
   p.path = [];
+  charge(p, Math.min(24, 7 + gain / 110));
   dirty = true;
   if (p === me) {
     added = (gain / area) * 100;
@@ -964,6 +1000,7 @@ function claim(p) {
   }
 }
 function down(p, by) {
+  if (by && activeSuper(p, 0)) return;
   if (p.shield && by && p.t.score > 0) {
     p.shield = false;
     p.path = [];
@@ -979,7 +1016,7 @@ function down(p, by) {
     flash("Попробуй ещё одну петлю");
     return;
   }
-  if (p === marked && by === me && !rewarded) {
+  if (!trialMode && p === marked && by === me && !rewarded) {
     profile.wallet += 3;
     rewarded = true;
     localStorage.loopCareer = JSON.stringify(profile);
@@ -993,6 +1030,8 @@ function down(p, by) {
         : p.tag + " · потеря базы",
   );
   burst(p, p.t.col, 26);
+  if (by && by !== p) charge(by, 30);
+  p.superEnd = 0;
   p.dead = true;
   p.path = [];
   p.back = time + 3;
@@ -1047,6 +1086,7 @@ function revive(p) {
   pick = saferBase(p, k);
   p.x = (pick % N) + 0.5;
   p.y = Math.floor(pick / N) + 0.5;
+  p.frost = null;
   p.dead = false;
   p.route = null;
   p.think = 0;
@@ -1233,6 +1273,7 @@ function move(p, dt) {
     if ((team || hunt || beacon) && time >= p.back) revive(p);
     return;
   }
+  heroStep(p, dt);
   let speed =
     p === me
       ? cool - time > 5.2
@@ -1242,10 +1283,14 @@ function move(p, dt) {
         ? 11
         : [23, 28, 33][difficulty];
   if (p.sprint > time) speed *= 1.44;
-  if (p.slow > time) speed *= 0.32;
+  const comet = activeSuper(p, 1);
+  if (comet) speed = Math.min(speed * 1.45, 96);
+  if (p.frost && p.frost.superEnd <= time) p.frost = null;
+  if (p.slow > time || p.frost) speed *= 0.32;
   if (p !== me) bot(p, dt, speed);
   let diff = p.goal - p.a;
-  p.a += Math.max(-8 * dt, Math.min(8 * dt, atan2(sin(diff), cos(diff))));
+  const turn = (comet ? 13 : 8) * dt;
+  p.a += Math.max(-turn, Math.min(turn, atan2(sin(diff), cos(diff))));
   let old = { x: p.x, y: p.y };
   p.x += cos(p.a) * speed * dt;
   p.y += sin(p.a) * speed * dt;
@@ -1277,7 +1322,11 @@ function move(p, dt) {
   } else {
     if (!last) p.path.push(old);
     if (!last || hypot(last.x - p.x, last.y - p.y) >= 0.9)
-      p.path.push({ x: p.x, y: p.y, w: p === me && magnet > time ? 6 : 2.4 });
+      p.path.push({
+        x: p.x,
+        y: p.y,
+        w: activeSuper(p, 3) ? 7.2 : p === me && magnet > time ? 6 : 2.4,
+      });
   }
   interact(p);
   if (p === me)
@@ -1324,7 +1373,8 @@ function keyboard() {
 }
 onkeydown = (e) => {
   if (e.code === "Escape") {
-    if (state === "fitting") exitShop();
+    if (state === "loot" || state === "roster") closeCrew();
+    else if (state === "fitting") exitShop();
     else if (state === "career" || state === "select") reset();
     else if (state === "pause") {
       if (home.hidden) reset();
@@ -1338,6 +1388,7 @@ onkeydown = (e) => {
     keyboard();
   }
   if (!e.repeat) {
+    if (e.code === "KeyR") unleash(me);
     if (e.code === "KeyQ") skillUse();
     if (e.code === "KeyE") teleport();
     if (e.code === "KeyF" && !zen) react();
@@ -1393,7 +1444,9 @@ field.onpointermove = (e) => {
 field.onpointerup = field.onpointercancel = () => (drag = null);
 function hud() {
   tideHUD();
+  superHUD();
   let txt =
+    (trialMode ? "Проба · " : "") +
     (beacon
       ? me.hold.toFixed(1) + " с"
       : hunt
@@ -1480,7 +1533,7 @@ function draw(dt = 0.016) {
     c.font = "bold 8px sans-serif";
     for (let i = 0; i < me.path.length; i++) {
       let v = me.path[i];
-      if (v.w === 6) disk(v.x, v.y, 6, "#ffcd32");
+      if (v.w >= 6) disk(v.x, v.y, v.w, "#ffcd32");
       if (profile.style === 1 && i % 6 === 0) disk(v.x, v.y, 1.45, "white");
       if (profile.style === 2)
         disk(v.x, v.y, 1.6, "hsl(" + i * 5 + " 94% 65%)");
@@ -1513,7 +1566,7 @@ function draw(dt = 0.016) {
           c.fillStyle = p.hunt ? "#b31a49" : ink;
           c.fillText((p.hunt ? "! " : "") + p.tag, p.x, p.y - 7);
         } else if (cool - time > 5.2) disk(p.x, p.y, 8, "#fff673bb");
-        pet(c, p.x, p.y, p === me ? 13 : 10, p.t.col, cos(p.a) * 0.2);
+        pet(c, p.x, p.y, p === me ? 13 : 10, p.t.col, cos(p.a) * 0.2, p.hero);
         if (p === me) {
           c.save();
           c.translate(p.x, p.y);
@@ -1608,12 +1661,35 @@ function finish(title) {
   state = "end";
   hud();
   zoom.hidden = true;
-  dialog(title, summary(title), "Ещё раз", start);
+  if (trialMode) {
+    const id = trialMode.id;
+    dialog(
+      title,
+      "Пробный матч · " + crew[id].name + "\nБез наград и изменений в карьере",
+      "К героям",
+      () => {
+        reset();
+        openCrew(id);
+      },
+    );
+    return;
+  }
+  dialog(
+    title,
+    summary(title) + settleCrew(title === "Победа!"),
+    "Ещё раз",
+    start,
+  );
+  if (fleet.keys >= 3)
+    addAction("Сундуки · " + Math.floor(fleet.keys / 3), () => {
+      reset();
+      openLoot();
+    });
   if (zen) addAction("Сохранить рисунок · PNG", postcard);
 }
 const rules =
   "Веди пальцем, мышью или клавишами WASD. Замкни петлю на своей земле. Перережь след соперника и береги свой. В 3 на 3 союзники делят землю.\n\n⚡ Рывок — пробел или кнопка. Розовые дорожки ускоряют всех. ❄ Заморозка на 5 с. ★ Широкий след на 8 с.\n\nСундук спасает от одного обрыва следа и возвращает домой. Кристаллы открывают головные уборы. В режиме «Кристаллы» можно возрождаться. При равном счёте решает площадь.\n\nКнопка с рамкой или V меняет ракурс." +
-  "\n\nQ — способность, E — портал, F — эмоция, M — карта. Выбери способность в настройках. За метку 🎯 дают 3 кристалла.";
+  "\n\nR — суперсила героя. Заряжай её петлями и выбиваниями. Три ключа открывают сундук в меню.\n\nQ — способность, E — портал, F — эмоция, M — карта. Выбери способность в настройках. За метку 🎯 дают 3 кристалла.";
 function pause() {
   let run = state === "run";
   state = "pause";
@@ -1629,11 +1705,23 @@ function pause() {
     desc.textContent =
       brief[modeIndex] +
       "\n" +
+      crew[me.hero].name +
+      " · " +
+      crew[me.hero].power +
+      " (R)\n" +
+      crew[me.hero].about +
+      "\n" +
       (zen ? "Без ограничения времени" : "В матче " + Math.floor(time) + " с") +
       " · " +
       loops +
       " захватов";
     if (zen) addAction("Завершить рисунок", () => finish("Сессия завершена"));
+    if (trialMode)
+      addAction("К героям", () => {
+        const id = trialMode.id;
+        reset();
+        openCrew(id);
+      });
     addAction("Начать заново", start);
     addAction("Как играть", () => {
       state = "run";
@@ -1650,6 +1738,10 @@ function resume() {
   keys.clear();
 }
 function reset() {
+  if (trialMode) {
+    modeIndex = trialMode.prev;
+    trialMode = null;
+  }
   grab = null;
   state = "menu";
   layoutGame(false);
@@ -1721,6 +1813,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 tideUI();
+mountCrew();
 onresize = resize;
 resize();
 select();
